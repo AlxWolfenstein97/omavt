@@ -59,7 +59,9 @@ OmaOBS.
 - **Appearance → Extenders → TTYColors** — labelled image picker (`omarchy-menu-images`).
 - **Live theme discovery** — every Omarchy theme with a `colors.toml`.
 - **Default tile** — stock VGA. Picking it **removes only** the OmaVT color
-  drop-in so you can switch back without rewriting anything else.
+  drop-in so you can switch back without rewriting anything else. A
+  hand-written file at that path is left alone — removal requires the
+  `# omavt:start` / `managed by omavt` marker (or an empty stub).
 - **Safe cmdline patch** — one file,
   `/etc/limine-entry-tool.d/omavt-colors.conf`, appending
   `vt.default_red` / `vt.default_grn` / `vt.default_blu` / `vt.color`.
@@ -187,9 +189,10 @@ omarchy plugin enable io.github.alxwolfenstein97.omavt
    (same privilege pattern as Unlock). Install / uninstall / arm-all / wipe use
    the same TTY.
 3. A themed pick writes `/etc/limine-entry-tool.d/omavt-colors.conf` and runs
-   `limine-update`. **Default** deletes that file only — it does not restore
-   stock Omarchy cmdline snippets. That rebuild is the slow bit — it is for
-   the *next* cold boot / future hops, not the live retint.
+   `limine-update`. **Default** deletes that file only when it carries the
+   OmaVT managed marker — a hand-written file at the same path is kept. It
+   does not restore stock Omarchy cmdline snippets. That rebuild is the slow
+   bit — it is for the *next* cold boot / future hops, not the live retint.
 4. `setvtrgb` applies the palette **live** when you can hop to a TTY — often
    enough to preview without rebooting. Pair with
    [OmaTTY](https://github.com/AlxWolfenstein97/omatty) for a fat console face

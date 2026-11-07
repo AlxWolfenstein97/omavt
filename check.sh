@@ -123,6 +123,13 @@ cmp -s "$tmp/etc-default/limine" "$tmp/etc-default/limine.orig" && pass "iommu p
 cmp -s "$tmp/limine-entry-tool.d/omarchy-defaults.conf" "$tmp/omarchy-defaults.orig" && pass "defaults not restored/rewritten" || bad "defaults not restored/rewritten"
 [[ "$(cat "$tmp/state/current")" == "default" ]] && pass "state default" || bad "state default"
 
+# Default must not delete a hand-written file at the same path.
+printf 'KERNEL_CMDLINE[default]+=" custom=1"\n' >"$tmp/limine-entry-tool.d/omavt-colors.conf"
+"$here/bin/omavt" set default --quiet
+[[ -f $tmp/limine-entry-tool.d/omavt-colors.conf ]] \
+  && pass "default keeps unowned drop-in" || bad "default deletes unowned drop-in"
+rm -f "$tmp/limine-entry-tool.d/omavt-colors.conf"
+
 if "$here/bin/omavt" preview fixture >/dev/null; then
   [[ -f $tmp/cache/previews/fixture.png ]] && pass "preview png" || bad "preview png"
 else

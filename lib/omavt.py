@@ -481,13 +481,31 @@ def write_dropin(content: str) -> None:
             pass
 
 
-def remove_dropin() -> None:
+def dropin_owned(path: Path) -> bool:
+    """True when the drop-in was written by omavt (or is an empty stub).
+
+    The filename is omavt-unique, but the path lives under /etc and the file
+    could have been hand-written. Default must never delete a file it does not
+    own — same rule Chroma uses for environment.d.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+        empty = path.stat().st_size == 0
+    except OSError:
+        return False
+    return empty or BLOCK_START in text or "managed by omavt" in text
+
+
+def remove_dropin() -> bool:
     path = dropin_path()
     if not path.exists():
-        return
+        return False
+    if not dropin_owned(path):
+        note(f"keeping {path} (no omavt ownership marker)")
+        return False
     if os.access(path.parent, os.W_OK) and os.access(path, os.W_OK):
         path.unlink()
-        return
+        return True
     result = subprocess.run(
         ["sudo", "rm", "-f", "--", str(path)],
         check=False,
@@ -497,6 +515,7 @@ def remove_dropin() -> None:
     if result.returncode != 0:
         err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
         raise RuntimeError(f"failed to remove {path}: {err}")
+    return True
 
 
 def apply_live_palette(palette: dict[str, Any]) -> None:
@@ -845,17 +864,21 @@ def set_theme(slug: str, *, quiet: bool = False, dry_run: bool = False) -> int:
                 sys.stdout.write("# (no drop-in present)\n")
             return 0
 
-        remove_dropin()
+        removed = remove_dropin()
         rebuild_limine()
         apply_live_palette(palette)
 
         state = paths()["state"]
         state.mkdir(parents=True, exist_ok=True)
         atomic_write(state / "current", DEFAULT_SLUG + "\n")
-        (state / "last-dropin.conf").unlink(missing_ok=True)
+        if removed:
+            (state / "last-dropin.conf").unlink(missing_ok=True)
 
         if not quiet:
-            note(f"removed {dropin_path()} (color block only)")
+            if removed:
+                note(f"removed {dropin_path()} (color block only)")
+            else:
+                note("no omavt-owned drop-in to remove")
             note("custom cmdline / omarchy-defaults left untouched; reboot for cold VT")
         return 0
 
