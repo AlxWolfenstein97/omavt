@@ -559,6 +559,13 @@ def _run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, check=False, capture_output=True, text=True)
 
 
+def _priv(cmd: list[str]) -> list[str]:
+    # Tests/controlled runs can skip sudo (fake tools in temp PATH).
+    if os.environ.get("OMAVT_SKIP_LIMINE") or os.geteuid() == 0:
+        return cmd
+    return ["sudo"] + cmd
+
+
 def boot_backend() -> str:
     tool = shutil.which("omarchy-boot-backend")
     if not tool:
@@ -582,22 +589,17 @@ def managed_boot_backends() -> list[str]:
 def persistent_backend_mode() -> str:
     """How to persist VT kernel params.
 
-    Prefer Omarchy 4.6+ boot cmdline API (handles limine + systemd-boot).
-    Fall back to legacy limine-entry-tool drop-in only when limine tools exist.
+    Omarchy 4.6+: use omarchy-boot-cmdline / omarchy-boot-rebuild (managed
+    limine + systemd-boot). No legacy limine-only fallback.
     """
     forced = (os.environ.get("OMAVT_BACKEND_MODE") or "").strip()
-    if forced in {"omarchy-boot-cmdline", "limine-legacy", "none"}:
+    if forced in {"omarchy-boot-cmdline", "none"}:
         return forced
 
     if shutil.which("omarchy-boot-cmdline"):
         backends = managed_boot_backends()
         if any(b in {"limine", "systemd-boot"} for b in backends):
             return "omarchy-boot-cmdline"
-        # Tool exists but no managed boot backend (or unknown). Don't guess.
-        if not shutil.which("limine-update"):
-            return "none"
-    if shutil.which("limine-update"):
-        return "limine-legacy"
     return "none"
 
 
@@ -610,20 +612,10 @@ def rebuild_boot() -> None:
         if not tool:
             note("omarchy-boot-rebuild not found — cmdline written; rebuild boot images yourself")
             return
-        result = _run(["sudo", tool])
+        result = _run(_priv([tool]))
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-rebuild failed: {err}")
-        return
-
-    if mode == "limine-legacy":
-        if not shutil.which("limine-update"):
-            note("limine-update not found — drop-in written; rebuild boot entries yourself")
-            return
-        result = _run(["sudo", "limine-update"])
-        if result.returncode != 0:
-            err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
-            raise RuntimeError(f"limine-update failed: {err}")
         return
 
     note("no supported boot backend detected — skipped persistent boot rebuild")
@@ -642,24 +634,18 @@ def persistent_apply(palette: dict[str, Any], slug: str) -> tuple[str, str]:
     if mode == "omarchy-boot-cmdline":
         tool = shutil.which("omarchy-boot-cmdline")
         assert tool
-        result = _run(["sudo", tool, "set", "omavt-colors", params])
+        result = _run(_priv([tool, "set", "omavt-colors", params]))
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline set failed: {err}")
-        # Clean up legacy limine drop-in we may have owned before.
+        # Clean up old owned limine drop-in from pre-4.6 installs.
         legacy = dropin_path()
         if legacy.exists() and dropin_owned(legacy):
             remove_dropin()
         rebuild_boot()
         return mode, "omarchy-boot-cmdline (omavt-colors)"
 
-    if mode == "limine-legacy":
-        content = render_dropin(palette)
-        write_dropin(content)
-        rebuild_boot()
-        return mode, str(dropin_path())
-
-    return mode, "not persisted (no supported boot backend)"
+    return mode, "not persisted (no supported Omarchy boot cmdline backend)"
 
 
 def persistent_remove_default() -> tuple[str, bool]:
@@ -669,8 +655,8 @@ def persistent_remove_default() -> tuple[str, bool]:
     if mode == "omarchy-boot-cmdline":
         tool = shutil.which("omarchy-boot-cmdline")
         assert tool
-        # Remove managed group; also remove legacy owned limine drop-in if present.
-        result = _run(["sudo", tool, "unset", "omavt-colors"])
+        # Remove managed group; also remove old owned limine drop-in if present.
+        result = _run(_priv([tool, "unset", "omavt-colors"]))
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline unset failed: {err}")
@@ -680,12 +666,7 @@ def persistent_remove_default() -> tuple[str, bool]:
         rebuild_boot()
         return mode, removed
 
-    if mode == "limine-legacy":
-        removed = remove_dropin()
-        rebuild_boot()
-        return mode, removed
-
-    # No backend API; still try to remove legacy owned drop-in if somehow present.
+    # No cmdline API; still remove an old owned drop-in if somehow present.
     if dropin_path().exists() and dropin_owned(dropin_path()):
         removed = remove_dropin()
     return mode, removed
@@ -1033,8 +1014,6 @@ def set_theme(slug: str, *, quiet: bool = False, dry_run: bool = False) -> int:
             note("live VT palette applied, but no supported boot backend was detected so it was not persisted for next boot")
         elif mode == "omarchy-boot-cmdline":
             note("persisted via omarchy-boot-cmdline; reboot for cold VT")
-        else:
-            note("only vt.default_* / vt.color appended via legacy limine drop-in; reboot for cold VT")
     return 0
 
 

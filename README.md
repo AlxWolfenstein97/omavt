@@ -62,13 +62,12 @@ OmaOBS.
   drop-in so you can switch back without rewriting anything else. A
   hand-written file at that path is left alone — removal requires the
   `# omavt:start` / `managed by omavt` marker (or an empty stub).
-- **Safe cmdline patch (bootloader-aware)** — uses Omarchy’s boot cmdline API
-  (`omarchy-boot-cmdline` / `omarchy-boot-rebuild`) when available, so it works
-  with the boot backends Omarchy manages (Limine and systemd-boot). On older
-  Limine-only setups it falls back to the legacy
-  `/etc/limine-entry-tool.d/omavt-colors.conf` drop-in. It only manages
+- **Safe cmdline patch (4.6 bootlayer)** — uses Omarchy’s boot cmdline API
+  (`omarchy-boot-cmdline` / `omarchy-boot-rebuild`), so it works with the boot
+  backends Omarchy manages (Limine and systemd-boot). It only manages
   `vt.default_red` / `vt.default_grn` / `vt.default_blu` / `vt.color`; it does
-  not touch your other kernel params.
+  not touch your other kernel params. (If an old owned limine drop-in is left
+  over from a pre-4.6 install, OmaVT removes it when applying/clearing.)
 - **Live try** — `setvtrgb` when available; cold consoles need a reboot for the
   cmdline to stick.
 - **No theme-set hook** — applying needs a password; pick when you mean it.
@@ -182,15 +181,15 @@ omarchy plugin enable io.github.alxwolfenstein97.omavt
 ```
 
 
-## Boot backend support (4.6-aware)
+## Boot backend support (4.6)
 
 OmaVT persists VT palette kernel params via Omarchy’s boot layer (not a custom
 bootloader-specific hack):
 
-- **Omarchy 4.6+ (preferred):** `omarchy-boot-cmdline set/unset omavt-colors` +
+- **Omarchy 4.6+ (supported):** `omarchy-boot-cmdline set/unset omavt-colors` +
   `omarchy-boot-rebuild` (works for Omarchy-managed **Limine** and **systemd-boot** backends).
-- **Legacy Limine-only fallback:** writes `/etc/limine-entry-tool.d/omavt-colors.conf` + `limine-update` when the Omarchy cmdline API is unavailable.
 - **No supported backend:** live palette can still be applied with `setvtrgb` for the current session, but OmaVT won’t guess boot persistence.
+- **Leftover pre-4.6 installs:** an old OmaVT-owned limine drop-in is cleaned up automatically when OmaVT applies/clears through the 4.6 cmdline path.
 
 **Secure Boot / safety:** OmaVT only manages VT color kernel params (`vt.default_*`, `vt.color`). It does not touch Secure Boot keys/signing. Boot image rebuild behavior is delegated to Omarchy (`omarchy-boot-rebuild`), so follow your normal Omarchy/Secure Boot flow.
 
@@ -203,13 +202,12 @@ bootloader-specific hack):
    (same privilege pattern as Unlock). Install / uninstall / arm-all / wipe use
    the same TTY.
 3. A themed pick persists the VT palette through Omarchy’s boot cmdline layer
-   when available (`omarchy-boot-cmdline set omavt-colors ...` + `omarchy-boot-rebuild`),
-   which covers Limine and systemd-boot managed by Omarchy. On older Limine-only
-   setups it falls back to writing `/etc/limine-entry-tool.d/omavt-colors.conf`
-   and running `limine-update`. **Default** removes only OmaVT’s managed config
-   (and only deletes a legacy drop-in file when it carries the OmaVT marker; a
-   hand-written file is kept). It does not restore stock Omarchy cmdline snippets.
-   Rebuild is for the *next* cold boot / future hops, not the live retint.
+   (`omarchy-boot-cmdline set omavt-colors ...` + `omarchy-boot-rebuild`), which
+   covers Limine and systemd-boot managed by Omarchy. **Default** removes only
+   OmaVT’s managed config/group (and also removes an old owned legacy drop-in if
+   one is left over; a hand-written unowned file is never touched). It does not
+   restore stock Omarchy cmdline snippets. Rebuild is for the *next* cold boot /
+   future hops, not the live retint.
 4. `setvtrgb` applies the palette **live** when you can hop to a TTY — often
    enough to preview without rebooting. Pair with
    [OmaTTY](https://github.com/AlxWolfenstein97/omatty) for a fat console face

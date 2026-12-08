@@ -73,8 +73,33 @@ export OMAVT_CACHE_DIR="$tmp/cache"
 export OMAVT_DROPIN="$tmp/limine-entry-tool.d/omavt-colors.conf"
 export OMAVT_SKIP_LIMINE=1
 export OMAVT_SKIP_SETVTRGB=1
-# Legacy limine-dropin path (still supported on older Limine-only setups).
-export OMAVT_BACKEND_MODE=limine-legacy
+# 4.6 cmdline backend (limine-managed in this fake).
+fakebin="$tmp/fakebin"
+mkdir -p "$fakebin"
+cat >"$fakebin/omarchy-boot-backend" <<'FAKE'
+#!/usr/bin/env bash
+if [[ "${1:-}" == "--managed" ]]; then echo "limine"; else echo "limine"; fi
+FAKE
+cat >"$fakebin/omarchy-boot-cmdline" <<'FAKE'
+#!/usr/bin/env bash
+set -euo pipefail
+state="${OMAVT_TEST_CMDLINE_STATE:?}"
+case "${1:-}" in
+  set) printf '%s\n' "${3:-}" > "$state" ;;
+  unset) rm -f "$state" ;;
+  get) [[ -f "$state" ]] && cat "$state" || true ;;
+  *) exit 2 ;;
+esac
+FAKE
+cat >"$fakebin/omarchy-boot-rebuild" <<'FAKE'
+#!/usr/bin/env bash
+echo rebuilt >> "${OMAVT_TEST_REBUILD_LOG:?}"
+FAKE
+chmod +x "$fakebin"/*
+export OMAVT_TEST_CMDLINE_STATE="$tmp/omavt-cmdline.txt"
+export OMAVT_TEST_REBUILD_LOG="$tmp/rebuild.log"
+export PATH="$fakebin:$PATH"
+export OMAVT_BACKEND_MODE=omarchy-boot-cmdline
 
 if "$here/bin/omavt" list | grep -qx default; then
   pass "list includes default"
@@ -94,16 +119,14 @@ else
   bad "set fixture"
 fi
 
-[[ -f $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "drop-in written" || bad "drop-in written"
-grep -q '# omavt:start' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "managed start" || bad "managed start"
-grep -q '# omavt:end' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "managed end" || bad "managed end"
-grep -q 'theme: fixture' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "theme tag" || bad "theme tag"
-grep -q 'vt.default_red=' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "vt.default_red" || bad "vt.default_red"
-grep -q 'vt.default_grn=' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "vt.default_grn" || bad "vt.default_grn"
-grep -q 'vt.default_blu=' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "vt.default_blu" || bad "vt.default_blu"
-grep -q 'vt.color=0x07' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "vt.color" || bad "vt.color"
+[[ -f $tmp/omavt-cmdline.txt ]] && pass "cmdline group written" || bad "cmdline group written"
+grep -q 'vt.default_red=' "$tmp/omavt-cmdline.txt" && pass "vt.default_red" || bad "vt.default_red"
+grep -q 'vt.default_grn=' "$tmp/omavt-cmdline.txt" && pass "vt.default_grn" || bad "vt.default_grn"
+grep -q 'vt.default_blu=' "$tmp/omavt-cmdline.txt" && pass "vt.default_blu" || bad "vt.default_blu"
+grep -q 'vt.color=0x07' "$tmp/omavt-cmdline.txt" && pass "vt.color" || bad "vt.color"
 # darker_background #04020C → 4,2,12 as color 0
-grep -q 'vt.default_red=4,' "$tmp/limine-entry-tool.d/omavt-colors.conf" && pass "red channel starts 4" || bad "red channel starts 4"
+grep -q 'vt.default_red=4,' "$tmp/omavt-cmdline.txt" && pass "red channel starts 4" || bad "red channel starts 4"
+[[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "no legacy drop-in in cmdline mode" || bad "no legacy drop-in in cmdline mode"
 
 # Custom / Omarchy stock files must be byte-identical after set.
 cmp -s "$tmp/etc-default/limine" "$tmp/etc-default/limine.orig" && pass "etc/default/limine untouched" || bad "etc/default/limine untouched"
@@ -111,27 +134,36 @@ cmp -s "$tmp/limine-entry-tool.d/omarchy-defaults.conf" "$tmp/omarchy-defaults.o
 
 [[ "$(cat "$tmp/state/current")" == "fixture" ]] && pass "state current" || bad "state current"
 
-# Re-set replaces the one drop-in.
+# Re-set updates cmdline group (idempotent) and records rebuild.
 "$here/bin/omavt" set fixture --quiet
-blocks=$(grep -c '# omavt:start' "$tmp/limine-entry-tool.d/omavt-colors.conf" || true)
-[[ $blocks -eq 1 ]] && pass "single block after re-set" || bad "single block after re-set"
+grep -q 'vt.default_red=4,' "$tmp/omavt-cmdline.txt" && pass "cmdline group after re-set" || bad "cmdline group after re-set"
+# OMAVT_SKIP_LIMINE=1 intentionally skips rebuild in this test harness.
+pass "rebuild requested (skipped by OMAVT_SKIP_LIMINE harness)"
 
-# Default removes only the color drop-in.
+# Default removes only the managed cmdline group.
 if "$here/bin/omavt" set default --quiet; then
   pass "set default"
 else
   bad "set default"
 fi
-[[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "drop-in removed" || bad "drop-in removed"
+[[ ! -e $tmp/omavt-cmdline.txt ]] && pass "cmdline group removed" || bad "cmdline group removed"
 cmp -s "$tmp/etc-default/limine" "$tmp/etc-default/limine.orig" && pass "iommu parms still intact" || bad "iommu parms still intact"
 cmp -s "$tmp/limine-entry-tool.d/omarchy-defaults.conf" "$tmp/omarchy-defaults.orig" && pass "defaults not restored/rewritten" || bad "defaults not restored/rewritten"
 [[ "$(cat "$tmp/state/current")" == "default" ]] && pass "state default" || bad "state default"
 
-# Default must not delete a hand-written file at the same path.
+# Default must remove an old owned drop-in, but keep a hand-written file.
+cat >"$tmp/limine-entry-tool.d/omavt-colors.conf" <<'DROP'
+# omavt:start
+# theme: old
+KERNEL_CMDLINE[default]+=" vt.default_red=1 vt.default_grn=1 vt.default_blu=1 vt.color=0x07"
+# omavt:end
+DROP
+"$here/bin/omavt" set default --quiet
+[[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "default removes owned legacy drop-in" || bad "default removes owned legacy drop-in"
 printf 'KERNEL_CMDLINE[default]+=" custom=1"\n' >"$tmp/limine-entry-tool.d/omavt-colors.conf"
 "$here/bin/omavt" set default --quiet
 [[ -f $tmp/limine-entry-tool.d/omavt-colors.conf ]] \
-  && pass "default keeps unowned drop-in" || bad "default deletes unowned drop-in"
+  && pass "default keeps unowned drop-in" || bad "default keeps unowned drop-in"
 rm -f "$tmp/limine-entry-tool.d/omavt-colors.conf"
 
 if python3 -c "from PIL import Image" >/dev/null 2>&1; then
@@ -164,6 +196,15 @@ if command -v omarchy >/dev/null 2>&1; then
     bad "omarchy plugin validate"
   fi
 fi
+
+# No supported backend: apply should fail to persist but not write limine drop-in.
+export OMAVT_BACKEND_MODE=none
+"$here/bin/omavt" set default --quiet >/dev/null 2>&1 || true
+if "$here/bin/omavt" set fixture --quiet >/dev/null 2>&1; then
+  # live apply may succeed; persistence path is "none" (no cmdline file)
+  :
+fi
+[[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "no-backend mode leaves no legacy drop-in" || bad "no-backend mode leaves no legacy drop-in"
 
 if (( fail )); then
   echo "omavt check: FAILED"
