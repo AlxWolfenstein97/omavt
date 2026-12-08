@@ -638,10 +638,6 @@ def persistent_apply(palette: dict[str, Any], slug: str) -> tuple[str, str]:
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline set failed: {err}")
-        # Clean up old owned limine drop-in from pre-4.6 installs.
-        legacy = dropin_path()
-        if legacy.exists() and dropin_owned(legacy):
-            remove_dropin()
         rebuild_boot()
         return mode, "omarchy-boot-cmdline (omavt-colors)"
 
@@ -655,20 +651,14 @@ def persistent_remove_default() -> tuple[str, bool]:
     if mode == "omarchy-boot-cmdline":
         tool = shutil.which("omarchy-boot-cmdline")
         assert tool
-        # Remove managed group; also remove old owned limine drop-in if present.
         result = _run(_priv([tool, "unset", "omavt-colors"]))
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline unset failed: {err}")
         removed = True
-        if dropin_path().exists() and dropin_owned(dropin_path()):
-            removed = remove_dropin() or removed
         rebuild_boot()
         return mode, removed
 
-    # No cmdline API; still remove an old owned drop-in if somehow present.
-    if dropin_path().exists() and dropin_owned(dropin_path()):
-        removed = remove_dropin()
     return mode, removed
 
 

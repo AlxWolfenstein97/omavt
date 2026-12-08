@@ -151,19 +151,11 @@ cmp -s "$tmp/etc-default/limine" "$tmp/etc-default/limine.orig" && pass "iommu p
 cmp -s "$tmp/limine-entry-tool.d/omarchy-defaults.conf" "$tmp/omarchy-defaults.orig" && pass "defaults not restored/rewritten" || bad "defaults not restored/rewritten"
 [[ "$(cat "$tmp/state/current")" == "default" ]] && pass "state default" || bad "state default"
 
-# Default must remove an old owned drop-in, but keep a hand-written file.
-cat >"$tmp/limine-entry-tool.d/omavt-colors.conf" <<'DROP'
-# omavt:start
-# theme: old
-KERNEL_CMDLINE[default]+=" vt.default_red=1 vt.default_grn=1 vt.default_blu=1 vt.color=0x07"
-# omavt:end
-DROP
-"$here/bin/omavt" set default --quiet
-[[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "default removes owned legacy drop-in" || bad "default removes owned legacy drop-in"
+# Default does not touch limine drop-ins (4.6 cmdline path only).
 printf 'KERNEL_CMDLINE[default]+=" custom=1"\n' >"$tmp/limine-entry-tool.d/omavt-colors.conf"
 "$here/bin/omavt" set default --quiet
 [[ -f $tmp/limine-entry-tool.d/omavt-colors.conf ]] \
-  && pass "default keeps unowned drop-in" || bad "default keeps unowned drop-in"
+  && pass "default leaves unrelated drop-in alone" || bad "default leaves unrelated drop-in alone"
 rm -f "$tmp/limine-entry-tool.d/omavt-colors.conf"
 
 if python3 -c "from PIL import Image" >/dev/null 2>&1; then

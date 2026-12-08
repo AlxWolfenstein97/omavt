@@ -66,8 +66,7 @@ OmaOBS.
   (`omarchy-boot-cmdline` / `omarchy-boot-rebuild`), so it works with the boot
   backends Omarchy manages (Limine and systemd-boot). It only manages
   `vt.default_red` / `vt.default_grn` / `vt.default_blu` / `vt.color`; it does
-  not touch your other kernel params. (If an old owned limine drop-in is left
-  over from a pre-4.6 install, OmaVT removes it when applying/clearing.)
+  not touch your other kernel params.
 - **Live try** — `setvtrgb` when available; cold consoles need a reboot for the
   cmdline to stick.
 - **No theme-set hook** — applying needs a password; pick when you mean it.
@@ -189,7 +188,6 @@ bootloader-specific hack):
 - **Omarchy 4.6+ (supported):** `omarchy-boot-cmdline set/unset omavt-colors` +
   `omarchy-boot-rebuild` (works for Omarchy-managed **Limine** and **systemd-boot** backends).
 - **No supported backend:** live palette can still be applied with `setvtrgb` for the current session, but OmaVT won’t guess boot persistence.
-- **Leftover pre-4.6 installs:** an old OmaVT-owned limine drop-in is cleaned up automatically when OmaVT applies/clears through the 4.6 cmdline path.
 
 **Secure Boot / safety:** OmaVT only manages VT color kernel params (`vt.default_*`, `vt.color`). It does not touch Secure Boot keys/signing. Boot image rebuild behavior is delegated to Omarchy (`omarchy-boot-rebuild`), so follow your normal Omarchy/Secure Boot flow.
 
@@ -231,7 +229,7 @@ omavt current
 | Action | What happens |
 |--------|----------------|
 | `omarchy plugin disable …` | Shell service stops. No theme-set hook — last vt color drop-in stays. |
-| `./uninstall.sh` then disable / remove | Menu + cache/state gone. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Then this TTY runs `omavt set default` (sudo) to strip vt paint (boot cmdline group / legacy drop-in as applicable) + optional y/N `pkg drop` of packages this install recorded pulling. |
+| `./uninstall.sh` then disable / remove | Menu + cache/state gone. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Then this TTY runs `omavt set default` (sudo) to strip vt paint (boot cmdline group) + optional y/N `pkg drop` of packages this install recorded pulling. |
 | `omarchy pkg drop python-pillow` | Optional — only if this install recorded pulling it; may fail/stay if something else still requires it. TTY prompts show why + `pacman Required By`. |
 
 Quiet Service install (`--quiet`): restores already-armed wiring only. Deps + menu consent come from interactive `install.sh`, `--yes`, or
