@@ -55,10 +55,12 @@ cyan = "#00E8FF"
 EOF
 
 # Tiny unlock.png so mockup paste path is exercised (1x1 PNG).
+if python3 -c "from PIL import Image" >/dev/null 2>&1; then
 python3 - <<PY
 from PIL import Image
 Image.new("RGBA", (64, 32), (255, 61, 154, 200)).save("$tmp/themes/fixture/unlock.png")
 PY
+fi
 
 ln -s "$tmp/themes/fixture" "$tmp/.config/omarchy/themes/fixture"
 printf 'fixture\n' >"$tmp/.local/state/omarchy/current/theme.name"
@@ -71,6 +73,8 @@ export OMAVT_CACHE_DIR="$tmp/cache"
 export OMAVT_DROPIN="$tmp/limine-entry-tool.d/omavt-colors.conf"
 export OMAVT_SKIP_LIMINE=1
 export OMAVT_SKIP_SETVTRGB=1
+# Legacy limine-dropin path (still supported on older Limine-only setups).
+export OMAVT_BACKEND_MODE=limine-legacy
 
 if "$here/bin/omavt" list | grep -qx default; then
   pass "list includes default"
@@ -130,16 +134,21 @@ printf 'KERNEL_CMDLINE[default]+=" custom=1"\n' >"$tmp/limine-entry-tool.d/omavt
   && pass "default keeps unowned drop-in" || bad "default deletes unowned drop-in"
 rm -f "$tmp/limine-entry-tool.d/omavt-colors.conf"
 
-if "$here/bin/omavt" preview fixture >/dev/null; then
-  [[ -f $tmp/cache/previews/fixture.png ]] && pass "preview png" || bad "preview png"
-else
-  bad "preview fixture"
-fi
+if python3 -c "from PIL import Image" >/dev/null 2>&1; then
+  if "$here/bin/omavt" preview fixture >/dev/null; then
+    [[ -f $tmp/cache/previews/fixture.png ]] && pass "preview png" || bad "preview png"
+  else
+    bad "preview fixture"
+  fi
 
-if "$here/bin/omavt" preview default >/dev/null; then
-  [[ -f $tmp/cache/previews/default.png ]] && pass "default preview png" || bad "default preview png"
+  if "$here/bin/omavt" preview default >/dev/null; then
+    [[ -f $tmp/cache/previews/default.png ]] && pass "default preview png" || bad "default preview png"
+  else
+    bad "preview default"
+  fi
 else
-  bad "preview default"
+  pass "preview png (skipped: python-pillow not installed)"
+  pass "default preview png (skipped: python-pillow not installed)"
 fi
 
 "$here/bin/omavt" install-menu >/dev/null

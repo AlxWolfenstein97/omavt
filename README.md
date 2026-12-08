@@ -62,11 +62,13 @@ OmaOBS.
   drop-in so you can switch back without rewriting anything else. A
   hand-written file at that path is left alone — removal requires the
   `# omavt:start` / `managed by omavt` marker (or an empty stub).
-- **Safe cmdline patch** — one file,
-  `/etc/limine-entry-tool.d/omavt-colors.conf`, appending
-  `vt.default_red` / `vt.default_grn` / `vt.default_blu` / `vt.color`.
-  `/etc/default/limine` (your `intel_iommu=on`, `iommu=pt`, root=, …) and
-  `omarchy-defaults.conf` are never opened, never restored.
+- **Safe cmdline patch (bootloader-aware)** — uses Omarchy’s boot cmdline API
+  (`omarchy-boot-cmdline` / `omarchy-boot-rebuild`) when available, so it works
+  with the boot backends Omarchy manages (Limine and systemd-boot). On older
+  Limine-only setups it falls back to the legacy
+  `/etc/limine-entry-tool.d/omavt-colors.conf` drop-in. It only manages
+  `vt.default_red` / `vt.default_grn` / `vt.default_blu` / `vt.color`; it does
+  not touch your other kernel params.
 - **Live try** — `setvtrgb` when available; cold consoles need a reboot for the
   cmdline to stick.
 - **No theme-set hook** — applying needs a password; pick when you mean it.
@@ -180,6 +182,18 @@ omarchy plugin enable io.github.alxwolfenstein97.omavt
 ```
 
 
+## Boot backend support (4.6-aware)
+
+OmaVT persists VT palette kernel params via Omarchy’s boot layer (not a custom
+bootloader-specific hack):
+
+- **Omarchy 4.6+ (preferred):** `omarchy-boot-cmdline set/unset omavt-colors` +
+  `omarchy-boot-rebuild` (works for Omarchy-managed **Limine** and **systemd-boot** backends).
+- **Legacy Limine-only fallback:** writes `/etc/limine-entry-tool.d/omavt-colors.conf` + `limine-update` when the Omarchy cmdline API is unavailable.
+- **No supported backend:** live palette can still be applied with `setvtrgb` for the current session, but OmaVT won’t guess boot persistence.
+
+**Secure Boot / safety:** OmaVT only manages VT color kernel params (`vt.default_*`, `vt.color`). It does not touch Secure Boot keys/signing. Boot image rebuild behavior is delegated to Omarchy (`omarchy-boot-rebuild`), so follow your normal Omarchy/Secure Boot flow.
+
 ## How it works
 
 1. `bin/omavt-switcher` renders PNG mockups into
@@ -188,11 +202,14 @@ omarchy plugin enable io.github.alxwolfenstein97.omavt
 2. On selection, the menu launches Omarchy’s floating terminal running `omavt-set`
    (same privilege pattern as Unlock). Install / uninstall / arm-all / wipe use
    the same TTY.
-3. A themed pick writes `/etc/limine-entry-tool.d/omavt-colors.conf` and runs
-   `limine-update`. **Default** deletes that file only when it carries the
-   OmaVT managed marker — a hand-written file at the same path is kept. It
-   does not restore stock Omarchy cmdline snippets. That rebuild is the slow
-   bit — it is for the *next* cold boot / future hops, not the live retint.
+3. A themed pick persists the VT palette through Omarchy’s boot cmdline layer
+   when available (`omarchy-boot-cmdline set omavt-colors ...` + `omarchy-boot-rebuild`),
+   which covers Limine and systemd-boot managed by Omarchy. On older Limine-only
+   setups it falls back to writing `/etc/limine-entry-tool.d/omavt-colors.conf`
+   and running `limine-update`. **Default** removes only OmaVT’s managed config
+   (and only deletes a legacy drop-in file when it carries the OmaVT marker; a
+   hand-written file is kept). It does not restore stock Omarchy cmdline snippets.
+   Rebuild is for the *next* cold boot / future hops, not the live retint.
 4. `setvtrgb` applies the palette **live** when you can hop to a TTY — often
    enough to preview without rebooting. Pair with
    [OmaTTY](https://github.com/AlxWolfenstein97/omatty) for a fat console face
@@ -216,7 +233,7 @@ omavt current
 | Action | What happens |
 |--------|----------------|
 | `omarchy plugin disable …` | Shell service stops. No theme-set hook — last vt color drop-in stays. |
-| `./uninstall.sh` then disable / remove | Menu + cache/state gone. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Then this TTY runs `omavt set default` (sudo) to strip vt paint + optional y/N `pkg drop` of packages this install recorded pulling. |
+| `./uninstall.sh` then disable / remove | Menu + cache/state gone. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Then this TTY runs `omavt set default` (sudo) to strip vt paint (boot cmdline group / legacy drop-in as applicable) + optional y/N `pkg drop` of packages this install recorded pulling. |
 | `omarchy pkg drop python-pillow` | Optional — only if this install recorded pulling it; may fail/stay if something else still requires it. TTY prompts show why + `pacman Required By`. |
 
 Quiet Service install (`--quiet`): restores already-armed wiring only. Deps + menu consent come from interactive `install.sh`, `--yes`, or
