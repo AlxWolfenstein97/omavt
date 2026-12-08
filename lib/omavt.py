@@ -1308,18 +1308,18 @@ def build_parser() -> argparse.ArgumentParser:
         func=cmd_current
     )
 
-    preview = sub.add_parser("preview", help="Render TTY unlock mockup PNG(s)")
+    preview = sub.add_parser("preview", help="Render TTY session mockup PNG(s)")
     preview.add_argument("theme", nargs="?", help="Theme slug; omit for all")
     preview.set_defaults(func=cmd_preview)
 
-    show = sub.add_parser("show", help="Print the managed limine-entry-tool drop-in")
+    show = sub.add_parser("show", help="Print the managed VT color config")
     show.add_argument("theme", help="Theme slug or 'default'")
     show.set_defaults(func=cmd_show)
 
-    setter = sub.add_parser("set", help="Write/remove vt color drop-in (sudo)")
+    setter = sub.add_parser("set", help="Apply/remove VT colors (sudo)")
     setter.add_argument("theme", help="Theme slug or 'default'")
     setter.add_argument("--quiet", action="store_true")
-    setter.add_argument("--dry-run", action="store_true", help="Print drop-in / removal plan")
+    setter.add_argument("--dry-run", action="store_true", help="Print planned VT color change / removal")
     setter.set_defaults(func=cmd_set)
 
     sub.add_parser("switcher", help="Open image picker; print chosen slug").set_defaults(

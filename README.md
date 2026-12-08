@@ -8,7 +8,7 @@ kernel command line.**
 
 ## Why a TTY theme picker
 
-Stock Omarchy paints Hyprland, graphical terminals, Plymouth unlock, and (with
+Stock Omarchy paints Hyprland, graphical terminals, Plymouth, and (with
 OmaBoot) the Limine menu. Drop to Ctrl+Alt+F3 after a bad splash, a single-GPU
 passthrough VM hop, or just because you like living on `/dev/tty*`, and you get
 classic VGA gray. Your desktop wears Vantablack or Hackerman; the console still
@@ -17,9 +17,9 @@ looks like 1987.
 OmaVT closes that gap so the **same colors** show up when:
 
 - Plymouth has been tinkered into an early quit and you land on a text prompt
-- You leave a VFIO / VM-curator machine and the TTY hops you back toward SDDM
+- You leave a VFIO / VM-curator machine and land back on a TTY/login console
 - You want big Terminus faces (OmaTTY) *and* a theme palette that matches boot
-  and unlock — cohesive from Limine → Plymouth → getty → desktop
+  and login — cohesive from Limine → Plymouth → getty → desktop
 - Something like `cliamp` is whipping the console and you still want it pretty
 
 Pair with [OmaTTY](https://github.com/AlxWolfenstein97/omatty) for font size /
@@ -80,7 +80,7 @@ it from each theme’s palette (plus a VGA **Default** tile).
 **How it was done**
 
 1. Nested Omarchy-in-Omarchy QEMU cannot Ctrl+Alt+F3 (no GPU passthrough — that
-   hops the **host**). Disable SDDM in the guest, land on **tty1**, log in as
+   hops the **host**). In a nested Omarchy VM, use a TTY login, log in as
    a demo user, run the single-GPU passthrough starter path.
 2. Trace that chrome in Pillow: top-left banner / login / `~ >` command, block
    cursor, 16-color strip at the bottom. Same session script as
@@ -122,7 +122,7 @@ Appearance menu helper: `./tools/install-style-menu.sh --yes`.
 **Full wipe (this plugin)** — same ease as `install.sh --yes`
 (full teardown + `plugin remove`; ledger-only `pkg drop` — only packages this install
 recorded pulling; pre-existing deps stay; drop may fail and the package stays if something
-else still needs it — e.g. you installed Goverlay after we pulled Pillow — that’s fine):
+else still needs it — e.g. another package you installed later still depends on it — that’s fine):
 
 ```sh
 ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/uninstall.sh --yes
@@ -197,7 +197,7 @@ bootloader-specific hack):
    `~/.cache/omarchy/omavt/previews/` (including `default.png`), then opens
    `omarchy-menu-images`.
 2. On selection, the menu launches Omarchy’s floating terminal running `omavt-set`
-   (same privilege pattern as Unlock). Install / uninstall / arm-all / wipe use
+   Install / uninstall / arm-all / wipe use
    the same TTY.
 3. A themed pick persists the VT palette through Omarchy’s boot cmdline layer
    (`omarchy-boot-cmdline set omavt-colors ...` + `omarchy-boot-rebuild`), which
@@ -209,7 +209,7 @@ bootloader-specific hack):
 4. `setvtrgb` applies the palette **live** when you can hop to a TTY — often
    enough to preview without rebooting. Pair with
    [OmaTTY](https://github.com/AlxWolfenstein97/omatty) for a fat console face
-   (DRM reapply keeps SDDM reachable after VFIO).
+   (DRM reapply keeps the TTY/login path reachable after VFIO).
 
 CLI:
 
@@ -240,13 +240,13 @@ without `uninstall.sh`.
 Omarchy `plugin remove` never runs `uninstall.sh` (dir delete only) — always
 `./uninstall.sh` first so this TTY can reset TTY colors.
 
-**Full wipe** — one shot (`--yes` skips pkg Y/n, ledger-only drops of packages this install recorded pulling (may fail and stay if something else still needs them — e.g. Goverlay after Pillow), and removes the plugin):
+**Full wipe** — one shot (`--yes` skips pkg Y/n, ledger-only drops of packages this install recorded pulling (may fail and stay if something else still needs them), and removes the plugin):
 
 ```sh
 ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/uninstall.sh --yes
 ```
 
-## Fresh VM smoke test
+## Omarchy 4.6 smoke test
 
 ```sh
 omarchy plugin add https://github.com/AlxWolfenstein97/omavt.git --enable
@@ -256,7 +256,7 @@ omarchy plugin add https://github.com/AlxWolfenstein97/omavt.git --enable
 # Parallel install.sh: shared Pillow flock; siblings only ask for their own missing pkgs
 # ./uninstall.sh → this TTY: omavt set default + optional pkg drop
 # Skip pkg prompts (n) + disable → reinstall → uninstall again → answer y if you want drops
-# With mangohud/goverlay kept, Pillow drop may fail — fine; clear/uninstall still work without Pillow
+# If another package still depends on a pulled dep, pkg drop may fail and leave it installed (fine)
 ```
 
 ## Check
@@ -268,7 +268,7 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 ## Credits
 
 - **Layout reference:** [`reference-tty-default.png`](reference-tty-default.png)
-  — QEMU getty on tty1 (SDDM off in a nested Omarchy VM; no GPU passthrough).
+  — QEMU getty on tty1 in a nested Omarchy VM (no GPU passthrough).
   Demo login, path into `…/windows-11/single-gpu-start.sh`. Compare to
   [`preview-default.png`](preview-default.png). Same session script as OmaTTY.
 - Hero mockup: official **Hackerman** theme. Default tile: stock VGA.
@@ -278,8 +278,7 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
   [OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
   [OmaHud](https://github.com/AlxWolfenstein97/omahud),
   [Chroma](https://github.com/AlxWolfenstein97/chroma).
-- [Omarchy](https://omarchy.org/) — Appearance → Unlock pattern, theme colors, and
-  Limine entry-tool drop-ins this plugin appends carefully.
+- [Omarchy](https://omarchy.org/) — theme colors and boot cmdline integration used by this plugin.
 
 ## License
 
