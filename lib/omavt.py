@@ -603,7 +603,7 @@ def persistent_backend_mode() -> str:
     return "none"
 
 
-def rebuild_boot() -> None:
+def rebuild_boot(*, quiet: bool = False) -> None:
     if os.environ.get("OMAVT_SKIP_LIMINE"):
         return
     mode = persistent_backend_mode()
@@ -612,6 +612,8 @@ def rebuild_boot() -> None:
         if not tool:
             note("omarchy-boot-rebuild not found — cmdline written; rebuild boot images yourself")
             return
+        if not quiet:
+            note("Rebuilding boot images — keep this window open until it finishes...")
         result = _run(_priv([tool]))
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
@@ -626,7 +628,7 @@ def rebuild_limine() -> None:
     rebuild_boot()
 
 
-def persistent_apply(palette: dict[str, Any], slug: str) -> tuple[str, str]:
+def persistent_apply(palette: dict[str, Any], slug: str, *, quiet: bool = False) -> tuple[str, str]:
     """Persist VT palette for next boot. Returns (mode, detail)."""
     mode = persistent_backend_mode()
     params = vt_cmdline_params(palette)
@@ -638,13 +640,13 @@ def persistent_apply(palette: dict[str, Any], slug: str) -> tuple[str, str]:
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline set failed: {err}")
-        rebuild_boot()
+        rebuild_boot(quiet=quiet)
         return mode, "omarchy-boot-cmdline (omavt-colors)"
 
     return mode, "not persisted (no supported Omarchy boot cmdline backend)"
 
 
-def persistent_remove_default() -> tuple[str, bool]:
+def persistent_remove_default(*, quiet: bool = False) -> tuple[str, bool]:
     mode = persistent_backend_mode()
     removed = False
 
@@ -656,7 +658,7 @@ def persistent_remove_default() -> tuple[str, bool]:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline unset failed: {err}")
         removed = True
-        rebuild_boot()
+        rebuild_boot(quiet=quiet)
         return mode, removed
 
     return mode, removed
@@ -961,7 +963,9 @@ def set_theme(slug: str, *, quiet: bool = False, dry_run: bool = False) -> int:
                 sys.stdout.write("# (no omavt config present)\n")
             return 0
 
-        mode, removed = persistent_remove_default()
+        if not quiet:
+            note("Applying default VT colors...")
+        mode, removed = persistent_remove_default(quiet=quiet)
         apply_live_palette(palette)
 
         state = paths()["state"]
@@ -990,7 +994,9 @@ def set_theme(slug: str, *, quiet: bool = False, dry_run: bool = False) -> int:
             sys.stdout.write(content)
         return 0
 
-    mode, detail = persistent_apply(palette, slug)
+    if not quiet:
+        note(f"Applying {pretty_name(slug)} VT colors...")
+    mode, detail = persistent_apply(palette, slug, quiet=quiet)
     apply_live_palette(palette)
 
     state = paths()["state"]
