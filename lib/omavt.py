@@ -1142,7 +1142,7 @@ def install_menu_entry() -> None:
                 "icon": "󰯂",
                 "label": "TTYColors",
                 "aliases": ["ttycolors", "tty-theme", "tty", "colors", "colours", "vt", "console-color", "vtrgb"],
-                "description": "Preview unlock-style TTY mockups and append vt.default_* colors via limine-entry-tool.d (sudo)",
+                "description": "Preview Omarchy palettes on a TTY session mockup and set vt.default_* via Omarchy boot cmdline (Limine/systemd-boot; sudo)",
                 "action": menu_action(),
             },
         )
