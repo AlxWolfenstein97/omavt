@@ -938,6 +938,154 @@ def generate_all_previews() -> list[Path]:
     return out
 
 
+
+# ---------------------------------------------------------------------------
+# Starship TTY profile + bashrc snippet (portable; backs off when OmaTTY owns it)
+# ---------------------------------------------------------------------------
+
+STARSHIP_TTY = """# TTY-safe Starship profile — managed by omavt ({plugin}).
+# Loaded only on real virtual consoles (/dev/tty*) via the bashrc snippet.
+# Glyphs that tofu on bitmap console fonts are swapped for plain ASCII.
+
+add_newline = true
+command_timeout = 200
+format = "[$directory$git_branch$git_status]($style)$character"
+
+[character]
+error_symbol = "[x](bold cyan)"
+success_symbol = "[>](bold cyan)"
+
+[directory]
+truncation_length = 2
+truncation_symbol = ".../"
+repo_root_style = "bold cyan"
+repo_root_format = "[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+format = "[$branch]($style) "
+style = "italic cyan"
+
+[git_status]
+format     = '[$all_status]($style)'
+style      = "cyan"
+ahead      = "^${count} "
+diverged   = "<>^${ahead_count}v${behind_count} "
+behind     = "v${count} "
+conflicted = "! "
+up_to_date = "= "
+untracked  = "? "
+modified   = "* "
+stashed    = ""
+staged     = ""
+renamed    = ""
+deleted    = ""
+""".format(plugin=PLUGIN_ID)
+
+
+STARSHIP_SNIPPET = """# Prefer a TTY-safe starship profile on real virtual consoles so desktop glyphs
+# do not render as tofu under bitmap console fonts.
+if [[ -z ${STARSHIP_CONFIG:-} ]]; then
+  _omavt_tty="$(tty 2>/dev/null || true)"
+  if [[ ${_omavt_tty} == /dev/tty* ]]; then
+    export STARSHIP_CONFIG="${OMAVT_STARSHIP:-__STARSHIP_PATH__}"
+  fi
+  unset _omavt_tty
+fi
+"""
+
+BASHRC_START = "# omavt:start"
+BASHRC_END = "# omavt:end"
+
+
+def _omatty_starship_present() -> bool:
+    h = home()
+    bashrc = h / ".bashrc"
+    if bashrc.is_file():
+        try:
+            txt = bashrc.read_text(encoding="utf-8")
+        except OSError:
+            txt = ""
+        if "# omatty:start" in txt:
+            return True
+    plugin = h / ".config/omarchy/plugins/io.github.alxwolfenstein97.omatty"
+    return plugin.is_dir()
+
+
+def install_starship_tty(*, quiet: bool = False) -> None:
+    if _omatty_starship_present():
+        if not quiet:
+            note("OmaTTY starship TTY profile detected; leaving it in place")
+        return
+    cfg = paths().get("config", home() / ".config/omarchy/omavt")
+    cfg.mkdir(parents=True, exist_ok=True)
+    starship_path = cfg / "starship-tty.toml"
+    prebak = cfg / "starship-tty.toml.omavt-prebak"
+    managed_marker = "managed by omavt"
+
+    if starship_path.is_file():
+        try:
+            existing = starship_path.read_text(encoding="utf-8")
+        except OSError:
+            existing = ""
+        if managed_marker not in existing.lower():
+            if not prebak.is_file():
+                prebak.write_text(existing, encoding="utf-8")
+                if not quiet:
+                    note(f"preserved existing starship profile → {prebak}")
+
+    atomic_write(starship_path, STARSHIP_TTY)
+
+    snippet = STARSHIP_SNIPPET.replace("__STARSHIP_PATH__", str(starship_path))
+    bashrc = home() / ".bashrc"
+    existing = bashrc.read_text(encoding="utf-8") if bashrc.is_file() else ""
+    existing = remove_marked(existing, BASHRC_START, BASHRC_END)
+    # Also don't duplicate if somehow present; remove_marked handled.
+    block = f"{BASHRC_START}\n{snippet.rstrip()}\n{BASHRC_END}\n"
+
+    marker = 'source "$OMARCHY_PATH/default/bash/rc"'
+    if marker in existing:
+        existing = existing.replace(marker, block + "\n" + marker, 1)
+    else:
+        if existing and not existing.endswith("\n"):
+            existing += "\n"
+        existing = existing + "\n" + block
+
+    atomic_write(bashrc, existing)
+    if not quiet:
+        note(f"starship TTY profile → {starship_path}")
+        note(f"bashrc snippet → {bashrc}")
+
+
+def uninstall_starship_tty() -> None:
+    bashrc = home() / ".bashrc"
+    if bashrc.is_file():
+        content = bashrc.read_text(encoding="utf-8")
+        if BASHRC_START in content:
+            atomic_write(bashrc, remove_marked(content, BASHRC_START, BASHRC_END))
+    cfg = home() / ".config/omarchy/omavt"
+    starship = cfg / "starship-tty.toml"
+    prebak = cfg / "starship-tty.toml.omavt-prebak"
+    managed_marker = "managed by omavt"
+    if starship.is_file():
+        try:
+            text = starship.read_text(encoding="utf-8")
+        except OSError:
+            text = ""
+        if managed_marker in text.lower():
+            starship.unlink(missing_ok=True)
+            if prebak.is_file():
+                prebak.rename(starship)
+    if cfg.is_dir():
+        try:
+            next(cfg.iterdir())
+        except StopIteration:
+            try:
+                cfg.rmdir()
+            except OSError:
+                pass
+        except OSError:
+            pass
+
 def set_theme(slug: str, *, quiet: bool = False, dry_run: bool = False) -> int:
     slug = slugify(slug)
     if slug != DEFAULT_SLUG and theme_dir(slug) is None:
@@ -1003,6 +1151,9 @@ def set_theme(slug: str, *, quiet: bool = False, dry_run: bool = False) -> int:
     state.mkdir(parents=True, exist_ok=True)
     atomic_write(state / "current", slug + "\n")
     atomic_write(state / "last-dropin.conf", content)
+
+    # Keep TTY-safe starship profile in place (backs off if OmaTTY owns it).
+    install_starship_tty(quiet=True)
 
     if not quiet:
         note(f"VT colors ← {pretty_name(slug)} ({detail})")
@@ -1299,6 +1450,16 @@ def cmd_uninstall_menu(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_install_starship(_: argparse.Namespace) -> int:
+    install_starship_tty()
+    return 0
+
+
+def cmd_uninstall_starship(_: argparse.Namespace) -> int:
+    uninstall_starship_tty()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="omavt", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1330,6 +1491,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub.add_parser("uninstall-menu", help="Remove Appearance → Extenders → TTYColors").set_defaults(
         func=cmd_uninstall_menu
+    )
+    sub.add_parser("install-starship", help="Install TTY-safe Starship profile (backs off if OmaTTY owns it)").set_defaults(
+        func=cmd_install_starship
+    )
+    sub.add_parser("uninstall-starship", help="Remove omavt-owned Starship TTY profile/snippet").set_defaults(
+        func=cmd_uninstall_starship
     )
 
     return parser

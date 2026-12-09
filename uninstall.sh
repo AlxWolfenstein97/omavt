@@ -87,6 +87,7 @@ mkdir -p "$(dirname "$menu_lock")"
   "$here/bin/omavt" uninstall-menu || true
 ) 9>"$menu_lock"
 
+"$here/bin/omavt" uninstall-starship >/dev/null 2>&1 || true
 rm -rf "$cache"
 mapfile -t pkgs_we_pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/null || true)
 find "$state" -mindepth 1 ! -name uninstalled -delete 2>/dev/null || true

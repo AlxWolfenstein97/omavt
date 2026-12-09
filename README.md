@@ -22,7 +22,7 @@ OmaVT closes that gap so the **same colors** show up when:
   and login — cohesive from Limine → Plymouth → getty → desktop
 - Something like `cliamp` is whipping the console and you still want it pretty
 
-Pair with [OmaTTY](https://github.com/AlxWolfenstein97/omatty) for font size /
+Pair with Omarchy 4.6's built-in console font provisioning for font size /
 accessibility; OmaVT is the palette half of that story.
 
 ## Goals (and honest limits)

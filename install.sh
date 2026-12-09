@@ -180,6 +180,9 @@ if (( ! no_pkgs )); then
   pull_pkgs python-pillow || true
 fi
 
+# Install TTY-safe starship profile (backs off if OmaTTY owns it).
+"$here/bin/omavt" install-starship >/dev/null 2>&1 || true
+
 if (( arm_style_menu )); then
 # Extenders share omarchy-menu.jsonc — flock so parallel Services don't
 # clobber each other. Interactive: always install-menu. Quiet: only if our
@@ -294,5 +297,5 @@ if command -v omarchy >/dev/null 2>&1; then
 fi
 
 note "done — Appearance > Extenders > TTYColors, or '$here/bin/omavt switcher'"
-note "Appearance picker uses Omarchy's floating terminal for sudo on apply (like Unlock)"
+note "Appearance picker uses Omarchy's floating terminal for sudo on apply (explicit sudo)"
 exit 0
