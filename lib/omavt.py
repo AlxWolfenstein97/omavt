@@ -968,9 +968,9 @@ style = "italic cyan"
 [git_status]
 format     = '[$all_status]($style)'
 style      = "cyan"
-ahead      = "^${count} "
-diverged   = "<>^${ahead_count}v${behind_count} "
-behind     = "v${count} "
+ahead      = "^${{count}} "
+diverged   = "<>^${{ahead_count}}v${{behind_count}} "
+behind     = "v${{count}} "
 conflicted = "! "
 up_to_date = "= "
 untracked  = "? "
