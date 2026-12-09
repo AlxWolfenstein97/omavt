@@ -58,6 +58,7 @@ OmaOBS.
 
 - **Appearance → Extenders → TTYColors** — labelled image picker (`omarchy-menu-images`).
 - **Live theme discovery** — every Omarchy theme with a `colors.toml`.
+  Stock themes built for other hardware are hidden, matching `omarchy theme list`.
 - **Default tile** — stock VGA. Picking it **removes only** the OmaVT color
   drop-in so you can switch back without rewriting anything else. A
   hand-written file at that path is left alone — removal requires the
