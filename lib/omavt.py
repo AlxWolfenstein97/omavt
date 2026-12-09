@@ -1187,7 +1187,6 @@ STYLE_EXTENDER_BLOCKS = (
     "omaobs",
     "omaboot",
     "omavt",
-    "omatty",
     "omahud",
 )
 
@@ -1491,7 +1490,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("uninstall-menu", help="Remove Appearance → Extenders → TTYColors").set_defaults(
         func=cmd_uninstall_menu
     )
-    sub.add_parser("install-starship", help="Install TTY-safe Starship profile (backs off if OmaTTY owns it)").set_defaults(
+    sub.add_parser("install-starship", help="Install TTY-safe Starship profile (backs off on a legacy OmaTTY block)").set_defaults(
         func=cmd_install_starship
     )
     sub.add_parser("uninstall-starship", help="Remove omavt-owned Starship TTY profile/snippet").set_defaults(
