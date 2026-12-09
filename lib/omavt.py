@@ -750,10 +750,9 @@ def render_mockup(
     """Fake /dev/tty session wearing the theme (or VGA default) palette.
 
     Layout tracked from a default dark TTY QEMU capture (getty on tty1 after
-    SDDM off — nested Omarchy cannot Ctrl+Alt+F3). Same session script as
-    OmaTTY: log in, then the single-GPU passthrough starter. Not a
-    live VT framebuffer capture. Content stays inside SAFE_X for the Appearance
-    carousel crop.
+    SDDM off — nested Omarchy cannot Ctrl+Alt+F3). Session script: login as
+    omarchy, then the single-GPU passthrough starter. Not a live VT framebuffer
+    capture. Content stays inside SAFE_X for the Appearance carousel crop.
     """
     w, h = size
     ansi: list[tuple[int, int, int]] = palette["ansi"]
@@ -774,7 +773,7 @@ def render_mockup(
     line_h = 34
     max_x = w - SAFE_X
 
-    # Keep session lines in sync with OmaTTY (sibling extender).
+    # Keep session lines stable across VT mockups.
     banner = tty_banner("tty1")
     prompt = "~ > "
     command = "sudo ~/vm-space/windows-11/single-gpu-start.sh"
@@ -940,7 +939,7 @@ def generate_all_previews() -> list[Path]:
 
 
 # ---------------------------------------------------------------------------
-# Starship TTY profile + bashrc snippet (portable; backs off when OmaTTY owns it)
+# Starship TTY profile + bashrc snippet (portable; backs off when a legacy OmaTTY block owns it)
 # ---------------------------------------------------------------------------
 
 STARSHIP_TTY = """# TTY-safe Starship profile — managed by omavt ({plugin}).
@@ -1152,7 +1151,7 @@ def set_theme(slug: str, *, quiet: bool = False, dry_run: bool = False) -> int:
     atomic_write(state / "current", slug + "\n")
     atomic_write(state / "last-dropin.conf", content)
 
-    # Keep TTY-safe starship profile in place (backs off if OmaTTY owns it).
+    # Keep TTY-safe starship profile in place (backs off on a legacy OmaTTY block).
     install_starship_tty(quiet=True)
 
     if not quiet:

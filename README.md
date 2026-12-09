@@ -18,7 +18,7 @@ OmaVT closes that gap so the **same colors** show up when:
 
 - Plymouth has been tinkered into an early quit and you land on a text prompt
 - You leave a VFIO / VM-curator machine and land back on a TTY/login console
-- You want big Terminus faces (OmaTTY) *and* a theme palette that matches boot
+- You want big Terminus faces *and* a theme palette that matches boot
   and login — cohesive from Limine → Plymouth → getty → desktop
 - Something like `cliamp` is whipping the console and you still want it pretty
 
@@ -83,9 +83,8 @@ it from each theme’s palette (plus a VGA **Default** tile).
    hops the **host**). In a nested Omarchy VM, use a TTY login, log in as
    a demo user, run the single-GPU passthrough starter path.
 2. Trace that chrome in Pillow: top-left banner / login / `~ >` command, block
-   cursor, 16-color strip at the bottom. Same session script as
-   OmaTTY (deprecated on 4.6; fonts use real PSF
-   glyphs on the same lines).
+   cursor, 16-color strip at the bottom. Fonts use real PSF glyphs on the same
+   lines.
 3. Recolor from every installed theme’s `colors.toml`. Themes stay
    palette-only; the plugin owns the art.
 
@@ -208,7 +207,7 @@ bootloader-specific hack):
    future hops, not the live retint.
 4. `setvtrgb` applies the palette **live** when you can hop to a TTY — often
    enough to preview without rebooting. Pair with
-   Omarchy console font provisioning (or a live OmaTTY session) for a fat console face
+   Omarchy console font provisioning for a fat console face
    (DRM reapply keeps the TTY/login path reachable after VFIO).
 
 CLI:
@@ -270,10 +269,9 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 - **Layout reference:** [`reference-tty-default.png`](reference-tty-default.png)
   — QEMU getty on tty1 in a nested Omarchy VM (no GPU passthrough).
   Demo login, path into `…/windows-11/single-gpu-start.sh`. Compare to
-  [`preview-default.png`](preview-default.png). Same session script style as OmaTTY.
+  [`preview-default.png`](preview-default.png).
 - Hero mockup: official **Hackerman** theme. Default tile: stock VGA.
 - Sibling extenders: [OmaBoot](https://github.com/AlxWolfenstein97/omaboot),
-  OmaTTY (deprecated on 4.6),
   [OmaOBS](https://github.com/AlxWolfenstein97/omaobs),
   [OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
   [OmaHud](https://github.com/AlxWolfenstein97/omahud),

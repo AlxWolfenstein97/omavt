@@ -180,7 +180,7 @@ if (( ! no_pkgs )); then
   pull_pkgs python-pillow || true
 fi
 
-# Install TTY-safe starship profile (backs off if OmaTTY owns it).
+# Install TTY-safe starship profile (backs off on a legacy OmaTTY block).
 "$here/bin/omavt" install-starship >/dev/null 2>&1 || true
 
 if (( arm_style_menu )); then
@@ -207,7 +207,6 @@ pairs = [
     ("omaobs", "io.github.alxwolfenstein97.omaobs"),
     ("omaboot", "io.github.alxwolfenstein97.omaboot"),
     ("omavt", "io.github.alxwolfenstein97.omavt"),
-    ("omatty", "io.github.alxwolfenstein97.omatty"),
     ("omahud", "io.github.alxwolfenstein97.omahud"),
 ]
 text = menu.read_text(encoding="utf-8")
