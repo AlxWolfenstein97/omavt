@@ -51,7 +51,7 @@ OmaVT draws the session itself. Same True Theme Vibe idea as
 VT colors hitch a ride on the kernel cmdline and want a password — not a
 silent sync on every desktop theme flip. The carousel exists so you can preview
 the console palette across **all** installed themes without rebooting for each
-guess. Pair with OmaTTY for fonts; same preview-first pattern as OmaBoot /
+guess. Use Omarchy's console font provisioning for fonts; OmaVT handles colors. Same preview-first pattern as OmaBoot /
 OmaOBS.
 
 ## What you get
@@ -71,7 +71,7 @@ OmaOBS.
   cmdline to stick.
 - **No theme-set hook** — applying needs a password; pick when you mean it.
 
-## Mockups: True Theme Vibe (shared session with OmaTTY)
+## Mockups: True Theme Vibe
 
 Limine / TTY have no headless renderer worth depending on, and themes will not
 ship console screenshots. The drawer paints one getty session, then recolors
@@ -84,7 +84,7 @@ it from each theme’s palette (plus a VGA **Default** tile).
    a demo user, run the single-GPU passthrough starter path.
 2. Trace that chrome in Pillow: top-left banner / login / `~ >` command, block
    cursor, 16-color strip at the bottom. Same session script as
-   [OmaTTY](https://github.com/AlxWolfenstein97/omatty) (fonts use real PSF
+   OmaTTY (deprecated on 4.6; fonts use real PSF
    glyphs on the same lines).
 3. Recolor from every installed theme’s `colors.toml`. Themes stay
    palette-only; the plugin owns the art.
@@ -95,7 +95,7 @@ it from each theme’s palette (plus a VGA **Default** tile).
 | --- | --- |
 | ![Real Omarchy TTY on tty1 — QEMU reference](reference-tty-default.png) | ![OmaVT Default mockup — same session, VGA palette + strip](preview-default.png) |
 
-Hero at the top is the same session on **Hackerman**. Pair with OmaTTY when you
+Hero at the top is the same session on **Hackerman**. Pair with Omarchy console font settings when you
 want the face size to match that path too.
 
 
@@ -208,7 +208,7 @@ bootloader-specific hack):
    future hops, not the live retint.
 4. `setvtrgb` applies the palette **live** when you can hop to a TTY — often
    enough to preview without rebooting. Pair with
-   [OmaTTY](https://github.com/AlxWolfenstein97/omatty) for a fat console face
+   Omarchy console font provisioning (or a live OmaTTY session) for a fat console face
    (DRM reapply keeps the TTY/login path reachable after VFIO).
 
 CLI:
@@ -270,10 +270,10 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 - **Layout reference:** [`reference-tty-default.png`](reference-tty-default.png)
   — QEMU getty on tty1 in a nested Omarchy VM (no GPU passthrough).
   Demo login, path into `…/windows-11/single-gpu-start.sh`. Compare to
-  [`preview-default.png`](preview-default.png). Same session script as OmaTTY.
+  [`preview-default.png`](preview-default.png). Same session script style as OmaTTY.
 - Hero mockup: official **Hackerman** theme. Default tile: stock VGA.
 - Sibling extenders: [OmaBoot](https://github.com/AlxWolfenstein97/omaboot),
-  [OmaTTY](https://github.com/AlxWolfenstein97/omatty),
+  OmaTTY (deprecated on 4.6),
   [OmaOBS](https://github.com/AlxWolfenstein97/omaobs),
   [OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
   [OmaHud](https://github.com/AlxWolfenstein97/omahud),
