@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.alxwolfenstein97.omavt",
   "name": "OmaVT",
-  "version": "1.1.17",
+  "version": "1.1.18",
   "author": "AlxWolfenstein97",
   "license": "MIT",
-  "description": "Appearance \u2192 Extenders \u2192 TTYColors: apply Omarchy theme colors to the Linux TTY via vt.default_*.",
+  "description": "Appearance → Extenders → TTYColors: apply Omarchy theme colors to the Linux TTY via vt.default_*.",
   "homepage": "https://github.com/AlxWolfenstein97/omavt",
   "repository": "https://github.com/AlxWolfenstein97/omavt",
   "kinds": [

@@ -586,7 +586,7 @@ MOCKUP_SIZE = (1536, 864)
 SAFE_X = 120
 SAFE_Y = 56
 # Bump when render_mockup chrome changes so cached tiles re-draw.
-MOCKUP_LAYOUT_VERSION = "4"
+MOCKUP_LAYOUT_VERSION = "5"
 
 
 def _preview_fingerprint(slug: str) -> str:
@@ -627,76 +627,113 @@ def try_font(size: int) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
+# Omarchy's wordmark, split into its letters by column for fastfetch-style
+# per-letter colors: O, M (with its crown), A, R, C, H, Y.
+_LOGO_LETTER_COLUMNS = (0, 10, 26, 38, 49, 60, 72)
+_LOGO_LETTER_COLORS = (1, 3, 2, 6, 4, 5, 11)
+_LOGO_FALLBACK = ["OMARCHY"]
+
+
+def _omarchy_logo() -> list[str]:
+    try:
+        text = (omarchy_path() / "logo.txt").read_text(encoding="utf-8")
+    except OSError:
+        return _LOGO_FALLBACK
+    lines = text.rstrip("\n").splitlines()
+    return lines or _LOGO_FALLBACK
+
+
+@lru_cache(maxsize=None)
+def _tty_font(bold: bool = False) -> ImageFont.ImageFont:
+    """Terminus at 32 px, the console font Omarchy 4.6 sets; mono fallback."""
+    name = "ter-u32b.otb" if bold else "ter-u32n.otb"
+    for folder in ("/usr/share/fonts/misc", "/usr/share/fonts/terminus"):
+        path = Path(folder) / name
+        if path.is_file():
+            try:
+                return ImageFont.truetype(str(path), size=32)
+            except OSError:
+                pass
+    return try_font(26)
+
+
 def render_mockup(
     palette: dict[str, Any],
     dest: Path,
     size: tuple[int, int] = MOCKUP_SIZE,
 ) -> Path:
-    """Fake /dev/tty session wearing the theme (or VGA default) palette.
+    """A console session wearing the theme's 16 TTY colors (or VGA's).
 
-    Layout tracked from a default dark TTY QEMU capture (getty on tty1 after
-    SDDM off — nested Omarchy cannot Ctrl+Alt+F3). Session script: login as
-    omarchy, then the single-GPU passthrough starter. Not a live VT framebuffer
-    capture. Content stays inside SAFE_X for the Appearance carousel crop.
+    A login, then fastfetch: Omarchy's wordmark with one color per letter,
+    a few info lines, and fastfetch's two rows of color blocks, drawn in
+    Terminus 32 on a 96-column grid like a real 1536-wide console. The
+    wordmark and blocks span the middle of the tile, so the Appearance
+    picker's narrow side stripes still show several of the theme's colors.
+    Illustrative, not a framebuffer capture.
     """
     w, h = size
     ansi: list[tuple[int, int, int]] = palette["ansi"]
-    bg = ansi[0]
-    fg = ansi[7]
-    bright = ansi[15]
-    muted = ansi[8]
-    cyan = ansi[6]
+    bg, fg = ansi[0], ansi[7]
 
     img = Image.new("RGB", size, bg)
     draw = ImageDraw.Draw(img)
+    regular, bold = _tty_font(False), _tty_font(True)
+    cell = max(1, int(round(draw.textlength("M", font=regular))))
+    row_h = 32
+    left = 64
+    top = 24
 
-    mono = try_font(26)
-    mono_sm = try_font(18)
+    def text_at(col: int, row: int, text: str, color: tuple[int, int, int], font=regular) -> None:
+        draw.text((left + col * cell, top + row * row_h), text, font=font, fill=color)
 
-    # Top-left like real getty, but inset so side crop does not shave glyphs.
-    origin_x, origin_y = SAFE_X, SAFE_Y
-    line_h = 34
-    max_x = w - SAFE_X
+    row = 0
+    text_at(0, row, tty_banner("tty1"), ansi[15], bold); row += 2
+    text_at(0, row, "omarchy login: omarchy", fg); row += 1
+    text_at(0, row, "Password:", fg); row += 1
+    text_at(0, row, "~", ansi[4], bold); text_at(2, row, ">", ansi[2], bold)
+    text_at(4, row, "fastfetch", fg); row += 2
 
-    # Keep session lines stable across VT mockups.
-    banner = tty_banner("tty1")
-    prompt = "~ > "
-    command = "sudo ~/vm-space/windows-11/single-gpu-start.sh"
+    logo = _omarchy_logo()
+    logo_col = max(0, ((w - 2 * left) // cell - max(len(line) for line in logo)) // 2)
+    bounds = list(_LOGO_LETTER_COLUMNS) + [10_000]
+    for line in logo:
+        for index, color_index in enumerate(_LOGO_LETTER_COLORS):
+            start, end = bounds[index], bounds[index + 1]
+            chunk = line[start:end]
+            if chunk.strip():
+                text_at(logo_col + start, row, chunk, ansi[color_index], bold)
+        row += 1
+    row += 1
 
-    def draw_clipped(x: int, y: int, text: str, fill: tuple[int, int, int], font: ImageFont.ImageFont) -> None:
-        # Drop characters that would paint past the right safe edge.
-        while text and x + int(draw.textlength(text, font=font)) > max_x:
-            text = text[:-1]
-        if text:
-            draw.text((x, y), text, font=font, fill=fill)
+    info = [
+        ("OS", "Omarchy x86_64"),
+        ("Kernel", "Linux " + (tty_banner("tty1").split(" ") + ["", "omarchy"])[1]),
+        ("Shell", "bash"),
+    ]
+    info_col = logo_col
+    text_at(info_col, row, "omarchy", ansi[4], bold)
+    text_at(info_col + 7, row, "@", fg)
+    text_at(info_col + 8, row, "omarchy", ansi[4], bold)
+    row += 1
+    for key, value in info:
+        text_at(info_col, row, key, ansi[4], bold)
+        text_at(info_col + len(key), row, ": " + value, fg)
+        row += 1
+    row += 1
 
-    y = origin_y
-    draw_clipped(origin_x, y, banner, bright, mono)
-    y += line_h
-    draw_clipped(origin_x, y, "omarchy login: omarchy", fg, mono)
-    y += line_h
-    draw_clipped(origin_x, y, "Password:", fg, mono)
-    y += line_h
-    draw_clipped(origin_x, y, prompt, cyan, mono)
-    prompt_w = int(draw.textlength(prompt, font=mono))
-    draw_clipped(origin_x + prompt_w, y, command, fg, mono)
-    y += line_h
-    draw.rectangle((origin_x, y + 4, origin_x + 14, y + line_h - 6), fill=fg)
+    block_cols = max(3, (max(len(line) for line in logo)) // 8)
+    for base in (0, 8):
+        for index in range(8):
+            x0 = left + (logo_col + index * block_cols) * cell
+            y0 = top + row * row_h
+            draw.rectangle((x0, y0, x0 + block_cols * cell - 1, y0 + row_h - 1), fill=ansi[base + index])
+        row += 1
+    row += 1
 
-    if palette.get("is_default"):
-        note = "stock VGA — Default removes omavt colors only"
-        draw_clipped(origin_x, y + line_h + 8, note, muted, mono_sm)
-
-    strip_y = h - 72
-    cell_w = 68
-    total = cell_w * 16
-    x0 = max(SAFE_X, (w - total) // 2)
-    x0 = min(x0, max(SAFE_X, w - SAFE_X - total))
-    for index, rgb in enumerate(ansi):
-        cx = x0 + index * cell_w
-        draw.rectangle((cx + 3, strip_y, cx + cell_w - 3, strip_y + 40), fill=rgb)
-        ink = ansi[0] if (rgb[0] + rgb[1] + rgb[2]) > 380 else ansi[15]
-        draw.text((cx + 8, strip_y + 8), f"{index:X}", font=mono_sm, fill=ink)
+    text_at(0, row, "~", ansi[4], bold); text_at(2, row, ">", ansi[2], bold)
+    cursor_x = left + 4 * cell
+    cursor_y = top + row * row_h
+    draw.rectangle((cursor_x, cursor_y + 4, cursor_x + cell - 1, cursor_y + row_h - 4), fill=fg)
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     img.save(dest, format="PNG", compress_level=3)

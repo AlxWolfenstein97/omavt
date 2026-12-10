@@ -4,7 +4,7 @@
 console — VT-session mockups in the Appearance menu, then `vt.default_*` on the
 kernel command line.**
 
-![OmaVT — Hackerman TTY session mockup with VT palette strip](preview.png)
+![OmaVT: a console running fastfetch in Hackerman's TTY colors](preview.png)
 
 ## Why a TTY theme picker
 
@@ -38,8 +38,8 @@ making *another* theme is more worth it. Longer origin / stop-line:
 |------|----------------------|
 | Zero extra assets | No `preview-tty.png`, no per-theme VT files. Colors come from `colors.toml` alone. |
 | Extreme compatibility | Stock + user + foreign themes all appear in the picker automatically. |
-| True Theme Vibe | Top-left getty session + 16-color strip from `colors.toml` / VGA Default. **Much closer** to a real TTY than a framed fake window — still not a live `/dev/tty` capture. |
-| Carousel-safe | Mockups are 1536×864 with ~8% side inset (SAFE_X=120). Session stays top-left *inside* that margin so the 768×475 tile crop does not shave getty text. |
+| True Theme Vibe | A console session in Terminus 32, the font Omarchy 4.6 sets: login, then fastfetch with Omarchy's wordmark one color per letter and the 16 color blocks. Still drawn, not a live `/dev/tty` capture. |
+| Carousel-safe | Mockups are 1536×864. The wordmark and color blocks span the middle, so the picker's narrow side stripes still show several of each theme's colors. |
 | Snappy pickers | Mockups warm in parallel across CPU cores and **skip tiles whose `colors.toml` (and layout version) haven’t changed**. Reopening with nothing changed takes about 60 ms, against about 10 ms for Omarchy’s own theme picker; both stay under the tenth of a second where a wait starts to show. |
 
 We are **not** putting WYSIWYG screenshots in themes. Themes stay palette-only;
@@ -80,28 +80,26 @@ OmaOBS.
 
 ## Mockups: True Theme Vibe
 
-Limine / TTY have no headless renderer worth depending on, and themes will not
-ship console screenshots. The drawer paints one getty session, then recolors
-it from each theme’s palette (plus a VGA **Default** tile).
+Limine and the console have no headless renderer worth depending on, and
+themes don't ship console screenshots. So OmaVT draws one console session and
+recolors it from each theme's 16 TTY colors, plus a stock VGA **Default**
+tile:
 
-**How it was done**
+1. A login on tty1, in Terminus 32 on a 96-column grid, like a real
+   1536-wide console on Omarchy 4.6.
+2. `fastfetch`: Omarchy's wordmark from `$OMARCHY_PATH/logo.txt`, one color
+   per letter (red, yellow, green, cyan, blue, magenta, bright yellow), a few
+   info lines, and fastfetch's two rows of color blocks.
+3. The wordmark and blocks span the middle of the picture, so the picker's
+   side stripes show the theme's colors rather than empty background.
 
-1. Nested Omarchy-in-Omarchy QEMU cannot Ctrl+Alt+F3 (no GPU passthrough — that
-   hops the **host**). In a nested Omarchy VM, use a TTY login, log in as
-   a demo user, run the single-GPU passthrough starter path.
-2. Trace that chrome in Pillow: top-left banner / login / `~ >` command, block
-   cursor, 16-color strip at the bottom. Fonts use real PSF glyphs on the same
-   lines.
-3. Recolor from every installed theme’s `colors.toml`. Themes stay
-   palette-only; the plugin owns the art.
+**Compare: a real console on stock VGA colors, and OmaVT's Default tile:**
 
-**Compare — real default TTY vs generated Default mockup:**
-
-| Real getty (QEMU, stock VGA / tty1) | OmaVT Default mockup |
+| Real getty (QEMU, stock VGA, tty1) | OmaVT Default mockup |
 | --- | --- |
-| ![Real Omarchy TTY on tty1 — QEMU reference](reference-tty-default.png) | ![OmaVT Default mockup — same session, VGA palette + strip](preview-default.png) |
+| ![Real Omarchy TTY on tty1, QEMU reference](reference-tty-default.png) | ![OmaVT Default mockup, VGA colors](preview-default.png) |
 
-Hero at the top is the same session on **Hackerman**. Pair with Omarchy console font settings when you
+The picture at the top is the same session on **Hackerman**. Pair with Omarchy console font settings when you
 want the face size to match that path too.
 
 ## Marketplace consent (hooks & Appearance menu)
