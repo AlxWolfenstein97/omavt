@@ -128,11 +128,10 @@ The repo's pictures are drawn with `OMAVT_SAMPLE_IDENTITY=1`, which shows
 `omarchy@omarchy` and bash instead, so a published picture never shows
 anyone's own names. The wordmark and blocks span the
 middle of the picture, where the picker's narrow side stripes land. The
-**Default** picture uses the stock VGA colors.
+**Default** picture uses the stock VGA colors, matched against a real console
+in QEMU:
 
-| A real console in QEMU, stock VGA colors | OmaVT's Default picture |
-| --- | --- |
-| ![A real Omarchy console on tty1, in QEMU](reference-tty-default.png) | ![OmaVT's drawing in VGA colors](preview-default.png) |
+![OmaVT's Default picture: the console session in stock VGA colors](preview-default.png)
 
 Pictures render in parallel and skip themes whose `colors.toml` and those
 names haven't changed: reopening with nothing changed takes about 60 ms. Stock themes made
