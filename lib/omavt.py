@@ -586,7 +586,7 @@ MOCKUP_SIZE = (1536, 864)
 SAFE_X = 120
 SAFE_Y = 56
 # Bump when render_mockup chrome changes so cached tiles re-draw.
-MOCKUP_LAYOUT_VERSION = "5"
+MOCKUP_LAYOUT_VERSION = "6"
 
 
 def _preview_fingerprint(slug: str) -> str:
@@ -680,7 +680,9 @@ def render_mockup(
     regular, bold = _tty_font(False), _tty_font(True)
     cell = max(1, int(round(draw.textlength("M", font=regular))))
     row_h = 32
-    left = 64
+    # The expanded picker card is slanted and cropped: anything left of
+    # x≈121 or right of x≈1415 is cut at one corner, so start at 128.
+    left = 128
     top = 24
 
     def text_at(col: int, row: int, text: str, color: tuple[int, int, int], font=regular) -> None:
