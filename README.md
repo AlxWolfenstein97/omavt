@@ -59,10 +59,8 @@ OmaOBS.
 - **Appearance → Extenders → TTYColors** — labelled image picker (`omarchy-menu-images`).
 - **Live theme discovery** — every Omarchy theme with a `colors.toml`.
   Stock themes built for other hardware are hidden, matching `omarchy theme list`.
-- **Default tile** — stock VGA. Picking it **removes only** the OmaVT color
-  drop-in so you can switch back without rewriting anything else. A
-  hand-written file at that path is left alone — removal requires the
-  `# omavt:start` / `managed by omavt` marker (or an empty stub).
+- **Default tile** — stock VGA. Picking it removes only OmaVT's own
+  `omavt-colors` boot parameters, nothing else.
 - **Safe cmdline patch (4.6 bootlayer)** — uses Omarchy’s boot cmdline API
   (`omarchy-boot-cmdline` / `omarchy-boot-rebuild`), so it works with the boot
   backends Omarchy manages (Limine and systemd-boot). It only manages
@@ -75,6 +73,10 @@ OmaOBS.
 - **Live try** — `setvtrgb` when available; cold consoles need a reboot for the
   cmdline to stick.
 - **No theme-set hook** — applying needs a password; pick when you mean it.
+- **TTY-safe Starship prompt** — Omarchy's prompt glyphs turn into boxes on a
+  bitmap console, so OmaVT adds a plain-ASCII Starship profile
+  (`~/.config/omarchy/omavt/starship-tty.toml`) and a marked block in `~/.bashrc` that uses it
+  only on a real `/dev/tty*`. Graphical terminals keep the normal prompt.
 
 ## Mockups: True Theme Vibe
 
@@ -195,20 +197,15 @@ bootloader-specific hack):
 1. `bin/omavt-switcher` renders PNG mockups into
    `~/.cache/omarchy/omavt/previews/` (including `default.png`), then opens
    `omarchy-menu-images`.
-2. On selection, the menu launches Omarchy’s floating terminal running `omavt-set`
-   Install / uninstall / arm-all / wipe use
-   the same TTY.
+2. On selection, the menu launches Omarchy’s floating terminal running
+   `omavt-set`, so the sudo password prompt has a terminal.
 3. A themed pick persists the VT palette through Omarchy’s boot cmdline layer
    (`omarchy-boot-cmdline set omavt-colors ...` + `omarchy-boot-rebuild`), which
-   covers Limine and systemd-boot managed by Omarchy. **Default** removes only
-   OmaVT’s managed config/group (and also removes an old owned legacy drop-in if
-   one is left over; a hand-written unowned file is never touched). It does not
-   restore stock Omarchy cmdline snippets. Rebuild is for the *next* cold boot /
-   future hops, not the live retint.
-4. `setvtrgb` applies the palette **live** when you can hop to a TTY — often
-   enough to preview without rebooting. Pair with
-   Omarchy console font provisioning for a fat console face
-   (DRM reapply keeps the TTY/login path reachable after VFIO).
+   covers Limine and systemd-boot managed by Omarchy. **Default** unsets only
+   the `omavt-colors` group (and an old OmaVT drop-in, if one is left over).
+   The rebuild is for the *next* boot, not the live retint.
+4. `setvtrgb` applies the palette **live**, so hopping to a TTY shows it
+   without rebooting.
 
 CLI:
 
@@ -216,9 +213,9 @@ CLI:
 omavt list
 omavt preview              # warm all mockups
 omavt switcher             # picker → prints slug
-omavt show tokyo-night     # print managed drop-in
-omavt set tokyo-night      # write drop-in (sudo)
-omavt set default          # remove color drop-in only
+omavt show tokyo-night     # print the kernel parameters it would set
+omavt set tokyo-night      # set them and rebuild boot (sudo)
+omavt set default          # remove OmaVT's parameters only
 omavt set tokyo-night --dry-run
 omavt current
 ```
@@ -227,8 +224,8 @@ omavt current
 
 | Action | What happens |
 |--------|----------------|
-| `omarchy plugin disable …` | Shell service stops. No theme-set hook — last vt color drop-in stays. |
-| `./uninstall.sh` then disable / remove | Menu + cache/state gone. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Then this TTY runs `omavt set default` (sudo) to strip vt paint (boot cmdline group) + optional y/N `pkg drop` of packages this install recorded pulling. |
+| `omarchy plugin disable …` | Shell service stops. No theme-set hook — the last picked TTY colors stay. |
+| `./uninstall.sh` then disable / remove | Menu, Starship TTY block and profile, cache/state gone. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Then this TTY runs `omavt set default` (sudo) to strip vt paint (boot cmdline group) + optional y/N `pkg drop` of packages this install recorded pulling. |
 | `omarchy pkg drop python-pillow` | Optional — only if this install recorded pulling it; may fail/stay if something else still requires it. TTY prompts show why + `pacman Required By`. |
 
 Quiet Service install (`--quiet`): restores already-armed wiring only. Deps + menu consent come from interactive `install.sh`, `--yes`, or
