@@ -191,7 +191,7 @@ fi
 "$here/bin/omavt" install-menu >/dev/null
 menu="$tmp/.config/omarchy/extensions/omarchy-menu.jsonc"
 grep -q 'appearance.extenders.ttycolors' "$menu" && pass "menu entry" || bad "menu entry"
-grep -q '"label": "TTYColors"' "$menu" && pass "menu label" || bad "menu label"
+grep -q '"label": "Console"' "$menu" && pass "menu label" || bad "menu label"
 grep -q '"appearance.extenders"' "$menu" && pass "menu parent" || bad "menu parent"
 
 # Hardware-only stock theme gate: Omarchy hides built-ins for other machines

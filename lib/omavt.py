@@ -307,7 +307,7 @@ def render_dropin(palette: dict[str, Any]) -> str:
         BLOCK_START,
         f"# Omarchy TTY palette — managed by omavt ({PLUGIN_ID})",
         f"# theme: {palette['slug']}",
-        "# Appearance → Extenders → TTYColors. This file is the only thing omavt writes.",
+        "# Appearance → Extenders → Console. This file is the only thing omavt writes.",
         "# Removing it (Default) drops vt.default_* / vt.color only —",
         "# /etc/default/limine and omarchy-defaults.conf are never touched.",
         f'KERNEL_CMDLINE[default]+=" {params}"',
@@ -1046,9 +1046,9 @@ def install_menu_entry() -> None:
             "appearance.extenders.ttycolors",
             {
                 "icon": "󰯂",
-                "label": "TTYColors",
-                "aliases": ["ttycolors", "tty-theme", "tty", "colors", "colours", "vt", "console-color", "vtrgb"],
-                "description": "Preview Omarchy palettes on a TTY session mockup and set vt.default_* via Omarchy boot cmdline (Limine/systemd-boot; sudo)",
+                "label": "Console",
+                "aliases": ["console", "ttycolors", "tty-theme", "tty", "colors", "colours", "vt", "console-color", "vtrgb"],
+                "description": "Color the text console from any Omarchy theme (asks for your password)",
                 "action": menu_action(),
             },
         )
@@ -1215,10 +1215,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("switcher", help="Open image picker; print chosen slug").set_defaults(
         func=cmd_switcher
     )
-    sub.add_parser("install-menu", help="Add Appearance → Extenders → TTYColors").set_defaults(
+    sub.add_parser("install-menu", help="Add Appearance → Extenders → Console").set_defaults(
         func=cmd_install_menu
     )
-    sub.add_parser("uninstall-menu", help="Remove Appearance → Extenders → TTYColors").set_defaults(
+    sub.add_parser("uninstall-menu", help="Remove Appearance → Extenders → Console").set_defaults(
         func=cmd_uninstall_menu
     )
     sub.add_parser("install-starship", help="Install TTY-safe Starship profile (backs off on a legacy OmaTTY block)").set_defaults(

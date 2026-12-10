@@ -16,7 +16,7 @@ omarchy plugin add https://github.com/AlxWolfenstein97/omavt.git --enable
 ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/install.sh
 ```
 
-The second line asks before it adds a TTYColors entry to your Appearance
+The second line asks before it adds a Console entry to your Appearance
 menu. If Pillow (`python-pillow`, which draws the picker's pictures) isn't
 installed yet, it offers to install that too. Add `--yes` to answer yes to
 everything.
@@ -25,7 +25,7 @@ It works with both boot setups Omarchy uses, Limine and systemd-boot.
 
 ## Use it
 
-1. Open **Appearance > Extenders > TTYColors**. It's the same image picker as
+1. Open **Appearance > Extenders > Console**. It's the same image picker as
    Theme and Background, with one picture of a console per installed theme,
    plus **Default** for the stock colors.
 2. Pick one. A terminal opens and asks for your password, because the colors
@@ -88,8 +88,8 @@ longer story of the family.
   is there, OmaVT leaves the prompt to it.
 - **The Appearance menu entry**, between `// omavt:start` markers. Picking
   runs `omavt-set` in Omarchy's floating terminal, where `sudo` asks for your
-  password. Install keeps the Extenders in one order (`Cursor`, `OBS`,
-  `Boot`, `TTYColors`, `MangoHud`, `LibreOffice`) under a shared lock, and
+  password. Install keeps the Extenders in one order (`Boot Menu`, `Console`, `OBS Studio`, `Office`, `Game Overlay`,
+  `Pointer`; [Chroma's README](https://github.com/AlxWolfenstein97/chroma#the-extenders-menu) says why) under a shared lock, and
   removes leftover rows of siblings whose folder was deleted without their
   uninstaller.
 - **No theme-set hook.** Boot settings need a password, so they never change
