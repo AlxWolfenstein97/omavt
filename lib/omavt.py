@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -708,7 +709,7 @@ def render_mockup(
     row += 1
 
     info = [
-        ("OS", "Omarchy x86_64"),
+        ("OS", "Omarchy " + (platform.machine() or "x86_64")),
         ("Kernel", "Linux " + (tty_banner("tty1").split(" ") + ["", "omarchy"])[1]),
         ("Shell", "bash"),
     ]
