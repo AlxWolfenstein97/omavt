@@ -270,7 +270,8 @@ and OmaVT follows Omarchy. CI runs this on every push.
   [OmaOBS](https://github.com/AlxWolfenstein97/omaobs),
   [OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
   [OmaHud](https://github.com/AlxWolfenstein97/omahud),
-  [Chroma](https://github.com/AlxWolfenstein97/chroma).
+  [Chroma](https://github.com/AlxWolfenstein97/chroma),
+  [OmaOffice](https://github.com/AlxWolfenstein97/omaoffice).
 - [Omarchy](https://omarchy.org/) — theme colors and boot cmdline integration used by this plugin.
 
 ## License
