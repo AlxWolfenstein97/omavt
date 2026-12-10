@@ -226,6 +226,12 @@ if "$here/bin/omavt" set fixture --quiet >/dev/null 2>&1; then
 fi
 [[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "no-backend mode leaves no legacy drop-in" || bad "no-backend mode leaves no legacy drop-in"
 
+# Your console: real names locally, the sample for repo pictures.
+[[ $(OMAVT_SAMPLE_IDENTITY=1 python3 -c "import sys; sys.path.insert(0, '$here/lib'); import omavt; print(*omavt.console_identity())") == "omarchy omarchy bash" ]] \
+  && pass "sample console identity" || bad "sample console identity"
+[[ $(python3 -c "import sys; sys.path.insert(0, '$here/lib'); import omavt; print(omavt.console_identity()[0])") == "$(id -un)" ]] \
+  && pass "reads your login name" || bad "reads your login name"
+
 if (( fail )); then
   echo "omavt check: FAILED"
   exit 1

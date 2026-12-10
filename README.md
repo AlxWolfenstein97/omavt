@@ -27,7 +27,8 @@ It works with both boot setups Omarchy uses, Limine and systemd-boot.
 
 1. Open **Appearance > Extenders > Console**. It's the same image picker as
    Theme and Background, with one picture of a console per installed theme,
-   plus **Default** for the stock colors.
+   plus **Default** for the stock colors. Each shows your own console: your
+   login name, machine name, kernel and shell.
 2. Pick one. A terminal opens and asks for your password, because the colors
    are saved as boot settings.
 3. Switch to a console (`Ctrl + Alt + F3`) to see it right away. It sticks
@@ -119,8 +120,13 @@ Themes don't ship console screenshots, so Pillow draws one console session
 per theme, in Terminus 32 (the console font Omarchy 4.6 sets): a login on
 tty1, then `fastfetch` with Omarchy's wordmark from `$OMARCHY_PATH/logo.txt`
 one color per letter (red, yellow, green, cyan, blue, magenta, bright yellow),
-a few info lines (the OS line shows the architecture of the machine drawing
-it), and the two rows of color blocks. The wordmark and blocks span the
+a few info lines, and the two rows of color blocks. The login line, the
+`user@host` line, the architecture, the kernel and the shell are the ones of
+the machine drawing it: `console_identity` reads your login name and shell
+from the password database and the host name from the system, all locally.
+The repo's pictures are drawn with `OMAVT_SAMPLE_IDENTITY=1`, which shows
+`omarchy@omarchy` and bash instead, so a published picture never shows
+anyone's own names. The wordmark and blocks span the
 middle of the picture, where the picker's narrow side stripes land. The
 **Default** picture uses the stock VGA colors.
 
@@ -128,8 +134,8 @@ middle of the picture, where the picker's narrow side stripes land. The
 | --- | --- |
 | ![A real Omarchy console on tty1, in QEMU](reference-tty-default.png) | ![OmaVT's drawing in VGA colors](preview-default.png) |
 
-Pictures render in parallel and skip themes whose `colors.toml` hasn't
-changed: reopening with nothing changed takes about 60 ms. Stock themes made
+Pictures render in parallel and skip themes whose `colors.toml` and those
+names haven't changed: reopening with nothing changed takes about 60 ms. Stock themes made
 for other hardware are left out, as in `omarchy theme list`.
 
 ### Setup, consent and removal

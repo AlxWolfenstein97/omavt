@@ -587,15 +587,37 @@ MOCKUP_SIZE = (1536, 864)
 SAFE_X = 120
 SAFE_Y = 56
 # Bump when render_mockup chrome changes so cached tiles re-draw.
-MOCKUP_LAYOUT_VERSION = "6"
+MOCKUP_LAYOUT_VERSION = "7"
 
 
 def _preview_fingerprint(slug: str) -> str:
+    who = "|".join(console_identity())
     if slugify(slug) == DEFAULT_SLUG:
-        return f"layout:{MOCKUP_LAYOUT_VERSION}|default"
+        return f"layout:{MOCKUP_LAYOUT_VERSION}|default|who:{who}"
     directory = theme_dir(slug)
     colors = (directory / "colors.toml") if directory else None
-    return f"layout:{MOCKUP_LAYOUT_VERSION}|colors:{_input_token(colors)}"
+    return f"layout:{MOCKUP_LAYOUT_VERSION}|colors:{_input_token(colors)}|who:{who}"
+
+
+def console_identity() -> tuple[str, str, str]:
+    """Your login name, host name and shell, as the console would show them.
+
+    Read locally for the picker's pictures only. Repo pictures use
+    OMAVT_SAMPLE_IDENTITY=1 (omarchy@omarchy, bash), so nobody's own names
+    end up published.
+    """
+    if os.environ.get("OMAVT_SAMPLE_IDENTITY") == "1":
+        return ("omarchy", "omarchy", "bash")
+    import pwd
+    import socket
+
+    try:
+        entry = pwd.getpwuid(os.getuid())
+        user, shell = entry.pw_name, Path(entry.pw_shell or "bash").name
+    except (KeyError, OSError):
+        user, shell = "omarchy", "bash"
+    host = (socket.gethostname() or "omarchy").split(".")[0]
+    return (user[:24] or "omarchy", host[:24] or "omarchy", shell or "bash")
 
 
 def tty_banner(tty: str = "tty1") -> str:
@@ -689,9 +711,10 @@ def render_mockup(
     def text_at(col: int, row: int, text: str, color: tuple[int, int, int], font=regular) -> None:
         draw.text((left + col * cell, top + row * row_h), text, font=font, fill=color)
 
+    user, host, shell = console_identity()
     row = 0
     text_at(0, row, tty_banner("tty1"), ansi[15], bold); row += 2
-    text_at(0, row, "omarchy login: omarchy", fg); row += 1
+    text_at(0, row, f"{host} login: {user}", fg); row += 1
     text_at(0, row, "Password:", fg); row += 1
     text_at(0, row, "~", ansi[4], bold); text_at(2, row, ">", ansi[2], bold)
     text_at(4, row, "fastfetch", fg); row += 2
@@ -711,12 +734,12 @@ def render_mockup(
     info = [
         ("OS", "Omarchy " + (platform.machine() or "x86_64")),
         ("Kernel", "Linux " + (tty_banner("tty1").split(" ") + ["", "omarchy"])[1]),
-        ("Shell", "bash"),
+        ("Shell", shell),
     ]
     info_col = logo_col
-    text_at(info_col, row, "omarchy", ansi[4], bold)
-    text_at(info_col + 7, row, "@", fg)
-    text_at(info_col + 8, row, "omarchy", ansi[4], bold)
+    text_at(info_col, row, user, ansi[4], bold)
+    text_at(info_col + len(user), row, "@", fg)
+    text_at(info_col + len(user) + 1, row, host, ansi[4], bold)
     row += 1
     for key, value in info:
         text_at(info_col, row, key, ansi[4], bold)
