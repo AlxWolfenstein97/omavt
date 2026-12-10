@@ -1,274 +1,178 @@
 # OmaVT
 
-**Omarchy themes your desktop. OmaVT carries the same palette into the virtual
-console — VT-session mockups in the Appearance menu, then `vt.default_*` on the
-kernel command line.**
+**Drop to a text console (`Ctrl + Alt + F3`) and you get the old gray-on-black
+colors from 1987, whatever your Omarchy theme. OmaVT gives the console your
+theme's 16 terminal colors, so boot, console and desktop all match.**
 
-![OmaVT: a console running fastfetch in Hackerman's TTY colors](preview.png)
-
-## Why a TTY theme picker
-
-Stock Omarchy paints Hyprland, graphical terminals, Plymouth, and (with
-OmaBoot) the Limine menu. Drop to Ctrl+Alt+F3 after a bad splash, a single-GPU
-passthrough VM hop, or just because you like living on `/dev/tty*`, and you get
-classic VGA gray. Your desktop wears Vantablack or Hackerman; the console still
-looks like 1987.
-
-OmaVT closes that gap so the **same colors** show up when:
-
-- Plymouth has been tinkered into an early quit and you land on a text prompt
-- You leave a VFIO / VM-curator machine and land back on a TTY/login console
-- You want big Terminus faces *and* a theme palette that matches boot
-  and login — cohesive from Limine → Plymouth → getty → desktop
-- Something like `cliamp` is whipping the console and you still want it pretty
-
-Pair with Omarchy 4.6's built-in console font provisioning for font size /
-accessibility; OmaVT is the palette half of that story.
-
-## Goals (and honest limits)
-
-These plugins extend Omarchy’s theme system **without requiring theme
-authors — or you — to ship anything extra**. Official themes, your forks, and
-third-party installs all work as long as they have a `colors.toml`. That
-“every theme” contract is intentional: once the desktop can follow farther,
-making *another* theme is more worth it. Longer origin / stop-line:
-[Chroma](https://github.com/AlxWolfenstein97/chroma).
-
-| Goal | What that means here |
-|------|----------------------|
-| Zero extra assets | No `preview-tty.png`, no per-theme VT files. Colors come from `colors.toml` alone. |
-| Extreme compatibility | Stock + user + foreign themes all appear in the picker automatically. |
-| True Theme Vibe | A console session in Terminus 32, the font Omarchy 4.6 sets: login, then fastfetch with Omarchy's wordmark one color per letter and the 16 color blocks. Still drawn, not a live `/dev/tty` capture. |
-| Carousel-safe | Mockups are 1536×864. The wordmark and color blocks span the middle, so the picker's narrow side stripes still show several of each theme's colors. |
-| Snappy pickers | Mockups warm in parallel across CPU cores and **skip tiles whose `colors.toml` (and layout version) haven’t changed**. Reopening with nothing changed takes about 60 ms, against about 10 ms for Omarchy’s own theme picker; both stay under the tenth of a second where a wait starts to show. |
-
-We are **not** putting WYSIWYG screenshots in themes. Themes stay palette-only;
-OmaVT draws the session itself. Same True Theme Vibe idea as
-[OmaBoot](https://github.com/AlxWolfenstein97/omaboot).
-
-### Why a picker (and no theme-set hook)?
-
-VT colors hitch a ride on the kernel cmdline and want a password — not a
-silent sync on every desktop theme flip. The carousel exists so you can preview
-the console palette across **all** installed themes without rebooting for each
-guess. Use Omarchy's console font provisioning for fonts; OmaVT handles colors. Same preview-first pattern as OmaBoot /
-OmaOBS.
-
-## What you get
-
-- **Appearance → Extenders → TTYColors** — labelled image picker (`omarchy-menu-images`).
-- **Live theme discovery** — every Omarchy theme with a `colors.toml`.
-  Stock themes built for other hardware are hidden, matching `omarchy theme list`.
-- **Default tile** — stock VGA. Picking it removes only OmaVT's own
-  `omavt-colors` boot parameters, nothing else.
-- **Safe cmdline patch (4.6 bootlayer)** — uses Omarchy’s boot cmdline API
-  (`omarchy-boot-cmdline` / `omarchy-boot-rebuild`), so it works with the boot
-  backends Omarchy manages (Limine and systemd-boot). It only manages
-  `vt.default_red` / `vt.default_grn` / `vt.default_blu` / `vt.color`; it does
-  not touch your other kernel params.
-- **The same 16 colors as your terminal** — slot for slot what Omarchy's own
-  terminal template renders for the theme (resolved with
-  `omarchy-theme-color`), so the console background is the terminal
-  background.
-- **Live try** — `setvtrgb` when available; cold consoles need a reboot for the
-  cmdline to stick.
-- **No theme-set hook** — applying needs a password; pick when you mean it.
-- **TTY-safe Starship prompt** — Omarchy's prompt glyphs turn into boxes on a
-  bitmap console, so OmaVT adds a plain-ASCII Starship profile
-  (`~/.config/omarchy/omavt/starship-tty.toml`) and a marked block in `~/.bashrc` that uses it
-  only on a real `/dev/tty*`. Graphical terminals keep the normal prompt.
-
-## Mockups: True Theme Vibe
-
-Limine and the console have no headless renderer worth depending on, and
-themes don't ship console screenshots. So OmaVT draws one console session and
-recolors it from each theme's 16 TTY colors, plus a stock VGA **Default**
-tile:
-
-1. A login on tty1, in Terminus 32 on a 96-column grid, like a real
-   1536-wide console on Omarchy 4.6.
-2. `fastfetch`: Omarchy's wordmark from `$OMARCHY_PATH/logo.txt`, one color
-   per letter (red, yellow, green, cyan, blue, magenta, bright yellow), a few
-   info lines, and fastfetch's two rows of color blocks.
-3. The wordmark and blocks span the middle of the picture, so the picker's
-   side stripes show the theme's colors rather than empty background.
-
-**Compare: a real console on stock VGA colors, and OmaVT's Default tile:**
-
-| Real getty (QEMU, stock VGA, tty1) | OmaVT Default mockup |
-| --- | --- |
-| ![Real Omarchy TTY on tty1, QEMU reference](reference-tty-default.png) | ![OmaVT Default mockup, VGA colors](preview-default.png) |
-
-The picture at the top is the same session on **Hackerman**. Pair with Omarchy console font settings when you
-want the face size to match that path too.
-
-## Marketplace consent (hooks & Appearance menu)
-
-Installing the plugin only drops the code. Appearance menu rows and theme-set hooks
-edit your Omarchy config, so they stay **opt-in**.
-
-**Fast path (no prompts)** — from your home folder:
-
-```sh
-~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/install.sh --yes
-```
-
-`--yes` means: I consent — arm everything this plugin supports, skip Y/n. Interactive `./install.sh` (no `--yes`) still asks — Workshop-safe; `--yes` / arm-all are optional shortcuts.
-Appearance menu helper: `./tools/install-style-menu.sh --yes`.
-
-**Arm the whole family in one shot** (arms only what’s already installed — omit any `plugin add` you don’t want):
-
-```sh
-~/.config/omarchy/plugins/io.github.alxwolfenstein97.chroma/tools/arm-all-family.sh
-```
-
-**Full wipe (this plugin)** — same ease as `install.sh --yes`
-(full teardown + `plugin remove`; ledger-only `pkg drop` — only packages this install
-recorded pulling; pre-existing deps stay; drop may fail and the package stays if something
-else still needs it — e.g. another package you installed later still depends on it — that’s fine):
-
-```sh
-~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/uninstall.sh --yes
-```
-
-**Wipe the whole family** (runs each plugin’s `uninstall.sh --yes` — same full
-teardown as a single-plugin wipe; ledger-only pkg drops, no blanket shared-dep sweep —
-drop may fail and stay if something else still requires the package):
-
-```sh
-~/.config/omarchy/plugins/io.github.alxwolfenstein97.chroma/tools/wipe-all-family.sh
-# optional OCD: add --purge-tombstones (see Tombstones below)
-```
-
-### Tombstones (after wipe)
-
-Harmless sticky note at `~/.local/state/omarchy/<plugin>/uninstalled`. The next
-install (quiet or loud) uses it to clear same-session `/run` package-prompt
-stamps / shared Pillow claims, then deletes the note. Logout/reboot clears those
-stamps anyway. The menu entry stays off after wipe because armed state is gone — not
-because of the stone. Normal boom-out → loud boom-in (arm-all) does **not** need
-`--purge-tombstones`.
-
-Optional OCD wipe of the notes themselves:
-
-```sh
-~/.config/omarchy/plugins/io.github.alxwolfenstein97.chroma/tools/wipe-all-family.sh --purge-tombstones
-```
-
-Interactive `./install.sh` still asks [Y/n] if you prefer. Quiet shell restarts
-only restore what you already armed. `./uninstall.sh --yes` is a full wipe for
-that plugin (same teardown family wipe runs); without `--yes` you get TTY
-prompts for optional package drops.
+![OmaVT: a drawing of a console running fastfetch in Hackerman's colors](preview.png)
 
 ## Install
 
-Workshop-style one paste (enable + integrate; installer asks [Y/n]):
+OmaVT is on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=io.github.alxwolfenstein97.omavt)
+as a manual setup. Paste this into a terminal:
 
 ```bash
 omarchy plugin add https://github.com/AlxWolfenstein97/omavt.git --enable
 ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/install.sh
 ```
 
-That clones into `~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt` and arms hooks and the Appearance menu after you
-confirm. Skip prompts: `~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/install.sh --yes`.
+The second line asks before it adds a TTYColors entry to your Appearance
+menu. If Pillow (`python-pillow`, which draws the picker's pictures) isn't
+installed yet, it offers to install that too. Add `--yes` to answer yes to
+everything.
 
-Or from an existing checkout:
+It works with both boot setups Omarchy uses, Limine and systemd-boot.
 
-```bash
-~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/install.sh
-omarchy plugin enable io.github.alxwolfenstein97.omavt
-```
+## Use it
 
-## Boot backend support (4.6)
+1. Open **Appearance > Extenders > TTYColors**. It's the same image picker as
+   Theme and Background, with one picture of a console per installed theme,
+   plus **Default** for the stock colors.
+2. Pick one. A terminal opens and asks for your password, because the colors
+   are saved as boot settings.
+3. Switch to a console (`Ctrl + Alt + F3`) to see it right away. It sticks
+   after a reboot too.
 
-OmaVT persists VT palette kernel params via Omarchy’s boot layer (not a custom
-bootloader-specific hack):
+The console doesn't follow theme switches on its own: changing it needs your
+password each time, so it only changes when you pick.
 
-- **Omarchy 4.6+ (supported):** `omarchy-boot-cmdline set/unset omavt-colors` +
-  `omarchy-boot-rebuild` (works for Omarchy-managed **Limine** and **systemd-boot** backends).
-- **No supported backend:** live palette can still be applied with `setvtrgb` for the current session, but OmaVT won’t guess boot persistence.
+When would you see a console? When the boot splash quits early and leaves you
+at a text login, when you come back from a VM that took over your graphics
+card, or when you just like working there. For bigger console text, use
+Omarchy's own console font setting; OmaVT only does the colors.
 
-**Secure Boot / safety:** OmaVT only manages VT color kernel params (`vt.default_*`, `vt.color`). It does not touch Secure Boot keys/signing. Boot image rebuild behavior is delegated to Omarchy (`omarchy-boot-rebuild`), so follow your normal Omarchy/Secure Boot flow.
+### A prompt that fits the console
 
-## How it works
+Omarchy's prompt uses icons that turn into boxes on a console. OmaVT adds a
+plain-text version of the Starship prompt that's only used on a real console.
+Terminals on the desktop keep the normal prompt.
 
-1. `bin/omavt-switcher` renders PNG mockups into
-   `~/.cache/omarchy/omavt/previews/` (including `default.png`), then opens
-   `omarchy-menu-images`.
-2. On selection, the menu launches Omarchy’s floating terminal running
-   `omavt-set`, so the sudo password prompt has a terminal.
-3. A themed pick persists the VT palette through Omarchy’s boot cmdline layer
-   (`omarchy-boot-cmdline set omavt-colors ...` + `omarchy-boot-rebuild`), which
-   covers Limine and systemd-boot managed by Omarchy. **Default** unsets only
-   the `omavt-colors` group (and an old OmaVT drop-in, if one is left over).
-   The rebuild is for the *next* boot, not the live retint.
-4. `setvtrgb` applies the palette **live**, so hopping to a TTY shows it
-   without rebooting.
+## Turn it off or remove it
 
-CLI:
+| You want to | Do this |
+|-------------|---------|
+| Put the stock console colors back | Pick **Default** in the picker, or run `omavt set default` |
+| Remove OmaVT completely | `~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/uninstall.sh --yes` |
+
+Removing it puts the stock colors back first. Run the uninstaller rather than
+only `omarchy plugin remove`: removing the plugin folder alone leaves your
+last colors in the boot settings.
+
+## Siblings
+
+Same idea for other apps: [OmaBoot](https://github.com/AlxWolfenstein97/omaboot),
+[OmaHud](https://github.com/AlxWolfenstein97/omahud),
+[OmaOBS](https://github.com/AlxWolfenstein97/omaobs),
+[OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
+[OmaOffice](https://github.com/AlxWolfenstein97/omaoffice) and
+[Chroma](https://github.com/AlxWolfenstein97/chroma). Chroma's README tells the
+longer story of the family.
+
+<details>
+<summary><strong>How it works</strong> (for marketplace review and the curious)</summary>
+
+### What it writes
+
+- **Kernel parameters**, through Omarchy's own boot command line tools:
+  `omarchy-boot-cmdline set omavt-colors …` with `vt.default_red`,
+  `vt.default_grn`, `vt.default_blu` and `vt.color`, then
+  `omarchy-boot-rebuild` for the next boot. That covers every boot setup
+  Omarchy manages (Limine and systemd-boot). No other kernel parameter is
+  touched. **Default** unsets the `omavt-colors` group only (and an old
+  OmaVT drop-in, if one is left over).
+- **The live console colors**, with `setvtrgb`, so the change shows without a
+  reboot.
+- **A console-only Starship prompt**: a plain-ASCII profile at
+  `~/.config/omarchy/omavt/starship-tty.toml`, and a marked block in
+  `~/.bashrc` that uses it only on a real `/dev/tty*`. If an old OmaTTY block
+  is there, OmaVT leaves the prompt to it.
+- **The Appearance menu entry**, between `// omavt:start` markers. Picking
+  runs `omavt-set` in Omarchy's floating terminal, where `sudo` asks for your
+  password. Install keeps the Extenders in one order (`Cursor`, `OBS`,
+  `Boot`, `TTYColors`, `MangoHud`, `LibreOffice`) under a shared lock, and
+  removes leftover rows of siblings whose folder was deleted without their
+  uninstaller.
+- **No theme-set hook.** Boot settings need a password, so they never change
+  behind your back.
+- **Picker pictures** in `~/.cache/omarchy/omavt/previews/`, including
+  `default.png`.
+
+OmaVT doesn't touch Secure Boot keys or signing: rebuilding is left to
+Omarchy's own `omarchy-boot-rebuild`. With no boot setup Omarchy manages,
+OmaVT still sets the live colors but doesn't guess how to save them.
+
+### Colors
+
+The 16 colors are, slot for slot, what Omarchy's own terminal template
+renders for the theme (resolved with `omarchy-theme-color`), so the console
+background is the terminal background. `tests/parity.py` checks every stock
+theme against that template, and the Catppuccin themes against the official
+[catppuccin/tty](https://github.com/catppuccin/tty) palettes (Mocha and
+Latte, kept under `tests/` with their MIT license). Slots 7 and 15 are the one
+known difference: Catppuccin uses its dimmer subtext shades for white and
+bright white, while Omarchy's terminals use the foreground and bright
+foreground, and OmaVT follows Omarchy. CI runs it on every push.
+
+### Pictures
+
+Themes don't ship console screenshots, so Pillow draws one console session
+per theme, in Terminus 32 (the console font Omarchy 4.6 sets): a login on
+tty1, then `fastfetch` with Omarchy's wordmark from `$OMARCHY_PATH/logo.txt`
+one color per letter (red, yellow, green, cyan, blue, magenta, bright yellow),
+a few info lines (the OS line shows the architecture of the machine drawing
+it), and the two rows of color blocks. The wordmark and blocks span the
+middle of the picture, where the picker's narrow side stripes land. The
+**Default** picture uses the stock VGA colors.
+
+| A real console in QEMU, stock VGA colors | OmaVT's Default picture |
+| --- | --- |
+| ![A real Omarchy console on tty1, in QEMU](reference-tty-default.png) | ![OmaVT's drawing in VGA colors](preview-default.png) |
+
+Pictures render in parallel and skip themes whose `colors.toml` hasn't
+changed: reopening with nothing changed takes about 60 ms. Stock themes made
+for other hardware are left out, as in `omarchy theme list`.
+
+### Setup, consent and removal
+
+`omarchy plugin add` only copies the code. The menu entry changes your
+Omarchy config, so `install.sh` asks first; `--yes` answers yes. When the
+shell starts, OmaVT's service only restores what you already agreed to.
+Family shortcuts live in Chroma: `chroma/tools/arm-all-family.sh` sets up
+every installed sibling, and `chroma/tools/wipe-all-family.sh` runs each
+one's `uninstall.sh --yes`.
+
+`uninstall.sh --yes` runs `omavt set default` (with `sudo`), removes the menu
+entry, the Starship block and profile, cache and state, removes Pillow only
+if this install pulled it in and nothing else needs it, then removes the
+plugin. Without `--yes` it asks about the package in the terminal. It leaves
+a small note at `~/.local/state/omarchy/omavt/uninstalled` that the next
+install reads and deletes; `wipe-all-family.sh --purge-tombstones` removes the
+notes too. `omarchy plugin remove` on its own only deletes the folder.
+
+### Command line
 
 ```sh
-omavt list
-omavt preview              # warm all mockups
-omavt switcher             # picker → prints slug
-omavt show tokyo-night     # print the kernel parameters it would set
-omavt set tokyo-night      # set them and rebuild boot (sudo)
-omavt set default          # remove OmaVT's parameters only
-omavt set tokyo-night --dry-run
-omavt current
-```
-
-## Disable vs remove
-
-| Action | What happens |
-|--------|----------------|
-| `omarchy plugin disable …` | Shell service stops. No theme-set hook — the last picked TTY colors stay. |
-| `./uninstall.sh` then disable / remove | Menu, Starship TTY block and profile, cache/state gone. Quiet Service only restores what was already armed — after wipe that’s nothing until a loud install. Then this TTY runs `omavt set default` (sudo) to strip vt paint (boot cmdline group) + optional y/N `pkg drop` of packages this install recorded pulling. |
-| `omarchy pkg drop python-pillow` | Optional — only if this install recorded pulling it; may fail/stay if something else still requires it. TTY prompts show why + `pacman Required By`. |
-
-Quiet Service install (`--quiet`): restores already-armed wiring only. Deps + menu consent come from interactive `install.sh`, `--yes`, or
-family `arm-all-family.sh`. Menu written only if `// omavt:start` markers are
-missing; also scrubs orphan Extender rows for sibling plugins whose dirs were deleted
-without `uninstall.sh`.
-
-Omarchy `plugin remove` never runs `uninstall.sh` (dir delete only) — always
-`./uninstall.sh` first so this TTY can reset TTY colors.
-
-**Full wipe** — one shot (`--yes` skips pkg Y/n, ledger-only drops of packages this install recorded pulling (may fail and stay if something else still needs them), and removes the plugin):
-
-```sh
-~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/uninstall.sh --yes
-```
-
-## Check
-
-```sh
+omavt list                         # Default, then themes with a colors.toml
+omavt show tokyo-night             # the kernel parameters it would set
+omavt set tokyo-night              # set them and rebuild boot (sudo)
+omavt set tokyo-night --dry-run    # show what would change
+omavt set default                  # remove OmaVT's parameters only
+omavt preview                      # draw every picture
+omavt switcher                     # open the picker, print the chosen theme
+omavt current                      # the theme last applied
 bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 ```
 
-Besides the install and cmdline checks, `tests/parity.py` compares every stock
-theme's 16 console colors with Omarchy's terminal template, and the Catppuccin
-themes with the official [catppuccin/tty](https://github.com/catppuccin/tty)
-palettes (Mocha and Latte, vendored under `tests/`, MIT). Slots 7 and 15 are the
-one known difference: Catppuccin uses its dimmer subtext shades for white and
-bright white, while Omarchy's terminals use foreground and bright foreground,
-and OmaVT follows Omarchy. CI runs this on every push.
+### Credits
 
-## Credits
+- [catppuccin/tty](https://github.com/catppuccin/tty): the reference in the
+  parity test.
+- Terminus: the console font in the pictures.
+- [Omarchy](https://omarchy.org/): the theme colors and boot command line
+  tools.
 
-- **Layout reference:** [`reference-tty-default.png`](reference-tty-default.png)
-  — QEMU getty on tty1 in a nested Omarchy VM (no GPU passthrough).
-  Demo login, path into `…/windows-11/single-gpu-start.sh`. Compare to
-  [`preview-default.png`](preview-default.png).
-- Hero mockup: official **Hackerman** theme. Default tile: stock VGA.
-- Sibling extenders: [OmaBoot](https://github.com/AlxWolfenstein97/omaboot),
-  [OmaOBS](https://github.com/AlxWolfenstein97/omaobs),
-  [OmaCursor](https://github.com/AlxWolfenstein97/omacursor),
-  [OmaHud](https://github.com/AlxWolfenstein97/omahud),
-  [Chroma](https://github.com/AlxWolfenstein97/chroma),
-  [OmaOffice](https://github.com/AlxWolfenstein97/omaoffice).
-- [Omarchy](https://omarchy.org/) — theme colors and boot cmdline integration used by this plugin.
+</details>
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
