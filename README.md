@@ -68,6 +68,10 @@ OmaOBS.
   backends Omarchy manages (Limine and systemd-boot). It only manages
   `vt.default_red` / `vt.default_grn` / `vt.default_blu` / `vt.color`; it does
   not touch your other kernel params.
+- **The same 16 colors as your terminal** — slot for slot what Omarchy's own
+  terminal template renders for the theme (resolved with
+  `omarchy-theme-color`), so the console background is the terminal
+  background.
 - **Live try** — `setvtrgb` when available; cold consoles need a reboot for the
   cmdline to stick.
 - **No theme-set hook** — applying needs a password; pick when you mean it.
@@ -246,6 +250,14 @@ Omarchy `plugin remove` never runs `uninstall.sh` (dir delete only) — always
 ```sh
 bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 ```
+
+Besides the install and cmdline checks, `tests/parity.py` compares every stock
+theme's 16 console colors with Omarchy's terminal template, and the Catppuccin
+themes with the official [catppuccin/tty](https://github.com/catppuccin/tty)
+palettes (Mocha and Latte, vendored under `tests/`, MIT). Slots 7 and 15 are the
+one known difference: Catppuccin uses its dimmer subtext shades for white and
+bright white, while Omarchy's terminals use foreground and bright foreground,
+and OmaVT follows Omarchy. CI runs this on every push.
 
 ## Credits
 

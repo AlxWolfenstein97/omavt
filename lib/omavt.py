@@ -3,10 +3,9 @@
 
 Discovers every theme with a colors.toml (no extra theme assets required),
 renders centered VT-session mockups for the Appearance carousel, and manages only
-a limine-entry-tool.d drop-in of vt.default_* / vt.color kernel parameters.
-Custom cmdline (iommu, root=, resume=, …) lives elsewhere and is never opened.
-Default removes that color drop-in only — it does not rewrite Omarchy stock
-parms. Mockups are illustrative, not WYSIWYG screenshots of a live VT.
+the vt.default_* / vt.color kernel parameters, through Omarchy's boot cmdline
+API (omarchy-boot-cmdline). Other kernel parameters are never touched. Default
+removes only that color group. Mockups are illustrative, not WYSIWYG screenshots of a live VT.
 """
 
 from __future__ import annotations
@@ -186,6 +185,43 @@ def darken(color: str, amount: float) -> str:
     return mix(color, "#000000", amount)
 
 
+def _theme_color_tool() -> str | None:
+    found = shutil.which("omarchy-theme-color")
+    if found:
+        return found
+    for base in (os.environ.get("OMARCHY_PATH"), "/usr/share/omarchy"):
+        if base and (Path(base) / "bin" / "omarchy-theme-color").is_file():
+            return str(Path(base) / "bin" / "omarchy-theme-color")
+    return None
+
+
+def resolved_colors(path: Path) -> dict[str, str]:
+    """colors.toml resolved the way Omarchy's terminal templates see it.
+
+    omarchy-theme-color fills in shades a theme leaves out (bright_foreground,
+    bright_red, ...) with Omarchy's own cascade, so the console gets exactly
+    the colors Omarchy's terminals get. Raw values are the fallback when the
+    tool is missing.
+    """
+    raw = read_colors_toml(path)
+    tool = _theme_color_tool()
+    if not tool:
+        return raw
+    try:
+        out = subprocess.run([tool, "--file", str(path), "--all"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return raw
+    if out.returncode != 0:
+        return raw
+    resolved = dict(raw)
+    for line in out.stdout.splitlines():
+        key, _, value = line.partition("\t")
+        if key and value:
+            resolved[key.strip()] = value.strip()
+    return resolved
+
+
 def read_colors_toml(path: Path) -> dict[str, str]:
     data: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -284,10 +320,13 @@ def current_omavt_slug() -> str | None:
 
 
 def ansi16_from_theme(raw: dict[str, str]) -> list[tuple[int, int, int]]:
-    """Map colors.toml → the 16 VGA indices the kernel VT palette uses."""
+    """Map colors.toml → the 16 VGA indices the kernel VT palette uses.
+
+    Slot for slot the same as Omarchy's terminal templates (alacritty.toml.tpl
+    colors.normal + colors.bright), so the console matches the terminal.
+    """
     background = parse_hex(raw.get("background", ""), "#1a1b26")
     dark_background = parse_hex(raw.get("dark_background", ""), darken(background, 0.25))
-    darker_background = parse_hex(raw.get("darker_background", ""), darken(background, 0.4))
     foreground = parse_hex(raw.get("foreground", ""), "#a9b1d6")
     bright_foreground = parse_hex(
         raw.get("bright_foreground", raw.get("light_foreground", "")),
@@ -309,9 +348,10 @@ def ansi16_from_theme(raw: dict[str, str]) -> list[tuple[int, int, int]]:
     bright_magenta = parse_hex(raw.get("bright_magenta", ""), lighten(magenta, 0.12))
     bright_cyan = parse_hex(raw.get("bright_cyan", ""), lighten(cyan, 0.12))
 
-    # Index 0 is the console background when vt.color uses bg=0.
+    # Index 0 is the console background when vt.color uses bg=0; Omarchy's
+    # terminals use the theme background there, and so does Catppuccin's tty.
     colors = [
-        darker_background,
+        background,
         red,
         green,
         yellow,
@@ -358,7 +398,7 @@ def palette_from_theme(slug: str) -> dict[str, Any]:
     if directory is None:
         raise FileNotFoundError(f"theme not found or missing colors.toml: {slug}")
 
-    raw = read_colors_toml(directory / "colors.toml")
+    raw = resolved_colors(directory / "colors.toml")
     ansi = ansi16_from_theme(raw)
     background = parse_hex(raw.get("background", ""), "#1a1b26")
     foreground = parse_hex(raw.get("foreground", ""), "#a9b1d6")
@@ -711,7 +751,7 @@ MOCKUP_SIZE = (1536, 864)
 SAFE_X = 120
 SAFE_Y = 56
 # Bump when render_mockup chrome changes so cached tiles re-draw.
-MOCKUP_LAYOUT_VERSION = "3"
+MOCKUP_LAYOUT_VERSION = "4"
 
 
 def _input_token(path: Path | None) -> str:

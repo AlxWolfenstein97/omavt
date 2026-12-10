@@ -12,6 +12,19 @@ bad()  { printf 'FAIL %s\n' "$1"; fail=1; }
 [[ -f $here/manifest.json ]] || bad "manifest.json missing"
 [[ -f $here/lib/omavt.py ]] || bad "lib/omavt.py missing"
 
+# Real Omarchy, saved before the fixture below replaces OMARCHY_PATH.
+real_omarchy="${OMARCHY_PATH:-/usr/share/omarchy}"
+if [[ -x $real_omarchy/bin/omarchy-theme-color && -f $real_omarchy/default/themed/alacritty.toml.tpl ]]; then
+  if out=$(python3 "$here/tests/parity.py" "$real_omarchy" "$here/lib" 2>&1); then
+    pass "console palette matches Omarchy's terminals ($(grep -c '^ok' <<<"$out") checks, Catppuccin tty included)"
+  else
+    grep '^FAIL' <<<"$out" | while read -r line; do printf '%s\n' "$line"; done
+    bad "palette parity"
+  fi
+else
+  printf 'skip palette parity (no Omarchy at %s)\n' "$real_omarchy"
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/themes/fixture" "$tmp/state" "$tmp/cache" \
@@ -124,8 +137,8 @@ grep -q 'vt.default_red=' "$tmp/omavt-cmdline.txt" && pass "vt.default_red" || b
 grep -q 'vt.default_grn=' "$tmp/omavt-cmdline.txt" && pass "vt.default_grn" || bad "vt.default_grn"
 grep -q 'vt.default_blu=' "$tmp/omavt-cmdline.txt" && pass "vt.default_blu" || bad "vt.default_blu"
 grep -q 'vt.color=0x07' "$tmp/omavt-cmdline.txt" && pass "vt.color" || bad "vt.color"
-# darker_background #04020C → 4,2,12 as color 0
-grep -q 'vt.default_red=4,' "$tmp/omavt-cmdline.txt" && pass "red channel starts 4" || bad "red channel starts 4"
+# background #0B0618 → 11,6,24 as color 0, like Omarchy's terminals
+grep -q 'vt.default_red=11,' "$tmp/omavt-cmdline.txt" && pass "red channel starts 11" || bad "red channel starts 11"
 [[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] && pass "no legacy drop-in in cmdline mode" || bad "no legacy drop-in in cmdline mode"
 
 # Custom / Omarchy stock files must be byte-identical after set.
@@ -136,7 +149,7 @@ cmp -s "$tmp/limine-entry-tool.d/omarchy-defaults.conf" "$tmp/omarchy-defaults.o
 
 # Re-set updates cmdline group (idempotent) and records rebuild.
 "$here/bin/omavt" set fixture --quiet
-grep -q 'vt.default_red=4,' "$tmp/omavt-cmdline.txt" && pass "cmdline group after re-set" || bad "cmdline group after re-set"
+grep -q 'vt.default_red=11,' "$tmp/omavt-cmdline.txt" && pass "cmdline group after re-set" || bad "cmdline group after re-set"
 # OMAVT_SKIP_LIMINE=1 intentionally skips rebuild in this test harness.
 pass "rebuild requested (skipped by OMAVT_SKIP_LIMINE harness)"
 
