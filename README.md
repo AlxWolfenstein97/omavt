@@ -4,6 +4,8 @@
 colors from 1987, whatever your Omarchy theme. OmaVT gives the console your
 theme's 16 terminal colors, so boot, console and desktop all match.**
 
+Catppuccin-inspired: the colors follow [Catppuccin's TTY port](https://github.com/catppuccin/tty), and it works with every Omarchy theme.
+
 ![OmaVT: a drawing of a console running fastfetch in Hackerman's colors](preview.png)
 
 ## Install
