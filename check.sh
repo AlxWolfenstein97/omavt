@@ -235,8 +235,8 @@ fi
 
 # Root: one system command at a time, named bare so sudo's secure_path finds
 # it, and only from a terminal.
-! grep -nE '"sudo"' "$here/lib/omavt.py" | grep -v 'return subprocess.run(\["sudo", "--", \*args\]' | grep -q . \
-  && pass "sudo only through as_root" || bad "sudo outside as_root"
+! grep -nE '"sudo"' "$here/lib/omavt.py" | grep -q . \
+  && pass "sudo only through omakit.as_root" || bad "sudo outside omakit.as_root"
 ! grep -nE '/bin/(ba)?sh"|"bash", "-c"|"sh", "-c"' "$here/lib/omavt.py" | grep -q . \
   && pass "no shell script runs as root" || bad "a shell script is handed to sudo"
 no_tty=$(python3 -c "import sys; sys.path.insert(0, '$here/lib'); import omavt; print(omavt.as_root(['true']))" </dev/null 2>&1)

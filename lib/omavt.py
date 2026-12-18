@@ -335,21 +335,11 @@ def read_dropin() -> str | None:
 
 
 def as_root(args: list[str]) -> subprocess.CompletedProcess | None:
-    """One system command as root: directly when already root, else through
-    sudo, and only from a terminal, where sudo can ask for the password.
-    Never a script. None when there is no terminal to ask in."""
-    if os.geteuid() == 0:
-        return subprocess.run(args, check=False, capture_output=True, text=True)
-    if not sys.stdin.isatty():
-        return None
-    return subprocess.run(["sudo", "--", *args], check=False, capture_output=True, text=True)
+    return omakit.as_root(args)
 
 
 def _root_failed(what: str, result: subprocess.CompletedProcess | None) -> RuntimeError:
-    if result is None:
-        return RuntimeError(f"{what}: this needs root, and sudo can only ask in a terminal (omavt set <theme>)")
-    err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
-    return RuntimeError(f"{what}: {err}")
+    return omakit.root_failed(what, result, "omavt set <theme>")
 
 
 def read_dropin_nosudo() -> str | None:
