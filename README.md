@@ -77,6 +77,8 @@ longer story of the family.
 
 ### What it writes
 
+- **A link to `omavt`** in `~/.local/bin`, so the commands below work as
+  written. Uninstall removes it.
 - **Kernel parameters**, through Omarchy's own boot command line tools:
   `omarchy-boot-cmdline set omavt-colors …` with `vt.default_red`,
   `vt.default_grn`, `vt.default_blu` and `vt.color`, then

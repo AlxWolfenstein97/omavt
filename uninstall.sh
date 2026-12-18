@@ -11,6 +11,7 @@ for arg in "$@"; do
 done
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[[ $(readlink "$HOME/.local/bin/omavt" 2>/dev/null) == "$here/bin/omavt" ]] && rm -f "$HOME/.local/bin/omavt"
 plugin_id="io.github.alxwolfenstein97.omavt"
 state="$HOME/.local/state/omarchy/omavt"
 cache="$HOME/.cache/omarchy/omavt"

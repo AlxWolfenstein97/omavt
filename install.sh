@@ -293,6 +293,13 @@ if command -v omarchy >/dev/null 2>&1; then
   omarchy plugin enable "$plugin_id" >/dev/null 2>&1 || true
 fi
 
-note "done — Appearance > Extenders > Console, or '$here/bin/omavt switcher'"
+# The command on your PATH, as the README uses it. A omavt link that isn't
+# ours is left alone.
+mkdir -p "$HOME/.local/bin"
+if [[ ! -e $HOME/.local/bin/omavt || $(readlink "$HOME/.local/bin/omavt") == "$here/bin/omavt" ]]; then
+  ln -sfn "$here/bin/omavt" "$HOME/.local/bin/omavt"
+fi
+
+note "done — Appearance > Extenders > Console, or 'omavt switcher'"
 note "Appearance picker uses Omarchy's floating terminal for sudo on apply (explicit sudo)"
 exit 0
