@@ -170,6 +170,11 @@ printf 'KERNEL_CMDLINE[default]+=" custom=1"\n' >"$tmp/limine-entry-tool.d/omavt
 [[ -f $tmp/limine-entry-tool.d/omavt-colors.conf ]] \
   && pass "default leaves unrelated drop-in alone" || bad "default leaves unrelated drop-in alone"
 rm -f "$tmp/limine-entry-tool.d/omavt-colors.conf"
+# An OmaVT drop-in left by a version before 4.6 goes with Default.
+"$here/bin/omavt" show fixture >"$tmp/limine-entry-tool.d/omavt-colors.conf"
+"$here/bin/omavt" set default --quiet
+[[ ! -e $tmp/limine-entry-tool.d/omavt-colors.conf ]] \
+  && pass "default removes an old OmaVT drop-in" || bad "default removes an old OmaVT drop-in"
 
 if python3 -c "from PIL import Image" >/dev/null 2>&1; then
   if "$here/bin/omavt" preview fixture >/dev/null; then

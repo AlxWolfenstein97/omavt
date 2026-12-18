@@ -484,9 +484,26 @@ def persistent_apply(palette: dict[str, Any], slug: str, *, quiet: bool = False)
     return mode, "not persisted (no supported Omarchy boot cmdline backend)"
 
 
+def remove_dropin() -> bool:
+    path = dropin_path()
+    if not path.exists():
+        return False
+    if not dropin_owned(path):
+        note(f"keeping {path} (no omavt ownership marker)")
+        return False
+    if os.access(path.parent, os.W_OK) and os.access(path, os.W_OK):
+        path.unlink()
+        return True
+    result = as_root(["rm", "-f", "--", str(path)])
+    if result is None or result.returncode != 0:
+        raise _root_failed(f"failed to remove {path}", result)
+    return True
+
+
 def persistent_remove_default(*, quiet: bool = False) -> tuple[str, bool]:
     mode = persistent_backend_mode()
-    removed = False
+    # A drop-in from an OmaVT before 4.6 would keep coloring the console at boot.
+    removed = remove_dropin()
 
     if mode == "omarchy-boot-cmdline":
         tool = shutil.which("omarchy-boot-cmdline")
