@@ -353,49 +353,6 @@ def read_dropin_nosudo() -> str | None:
     return None
 
 
-def write_dropin(content: str) -> None:
-    path = dropin_path()
-    # A missing /etc folder is made by install -D below, as root; making it
-    # here as you would fail before sudo is ever asked.
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-    except PermissionError:
-        pass
-    if path.parent.is_dir() and os.access(path.parent, os.W_OK) and (not path.exists() or os.access(path, os.W_OK)):
-        atomic_write(path, content)
-        return
-
-    with tempfile.NamedTemporaryFile(
-        "w",
-        encoding="utf-8",
-        prefix="omavt-dropin.",
-        suffix=".conf",
-        delete=False,
-    ) as handle:
-        handle.write(content)
-        handle.flush()
-        os.fsync(handle.fileno())
-        staged = handle.name
-
-    # Two single commands, never a script: install a root-owned copy under
-    # a temporary name beside the drop-in, then rename it into place.
-    tmp = path.parent / f".{path.name}.omavt-new"
-    try:
-        result = as_root(["install", "-D", "-m", "644", "-o", "root", "-g", "root",
-                          "-T", "--", staged, str(tmp)])
-        if result is None or result.returncode != 0:
-            raise _root_failed(f"failed to write {path}", result)
-        result = as_root(["mv", "-f", "-T", "--", str(tmp), str(path)])
-        if result is None or result.returncode != 0:
-            as_root(["rm", "-f", "--", str(tmp)])
-            raise _root_failed(f"failed to write {path}", result)
-    finally:
-        try:
-            os.unlink(staged)
-        except FileNotFoundError:
-            pass
-
-
 def dropin_owned(path: Path) -> bool:
     """True when the drop-in was written by omavt (or is an empty stub).
 
@@ -409,22 +366,6 @@ def dropin_owned(path: Path) -> bool:
     except OSError:
         return False
     return empty or BLOCK_START in text or "managed by omavt" in text
-
-
-def remove_dropin() -> bool:
-    path = dropin_path()
-    if not path.exists():
-        return False
-    if not dropin_owned(path):
-        note(f"keeping {path} (no omavt ownership marker)")
-        return False
-    if os.access(path.parent, os.W_OK) and os.access(path, os.W_OK):
-        path.unlink()
-        return True
-    result = as_root(["rm", "-f", "--", str(path)])
-    if result is None or result.returncode != 0:
-        raise _root_failed(f"failed to remove {path}", result)
-    return True
 
 
 def apply_live_palette(palette: dict[str, Any]) -> None:
@@ -478,16 +419,6 @@ def _priv(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     return result
 
 
-def boot_backend() -> str:
-    tool = shutil.which("omarchy-boot-backend")
-    if not tool:
-        return "unknown"
-    result = _run([tool])
-    if result.returncode != 0:
-        return "unknown"
-    return (result.stdout or "").strip() or "unknown"
-
-
 def managed_boot_backends() -> list[str]:
     tool = shutil.which("omarchy-boot-backend")
     if not tool:
@@ -533,11 +464,6 @@ def rebuild_boot(*, quiet: bool = False) -> None:
         return
 
     note("no supported boot backend detected — skipped persistent boot rebuild")
-
-
-def rebuild_limine() -> None:
-    # Backward-compatible name used by older code paths.
-    rebuild_boot()
 
 
 def persistent_apply(palette: dict[str, Any], slug: str, *, quiet: bool = False) -> tuple[str, str]:
