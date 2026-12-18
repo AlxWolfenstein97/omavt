@@ -328,15 +328,28 @@ def read_dropin() -> str | None:
         return path.read_text(encoding="utf-8")
     if not path.exists():
         return None
-    result = subprocess.run(
-        ["sudo", "cat", "--", str(path)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
+    result = as_root(["cat", "--", str(path)])
+    if result is None or result.returncode != 0:
         return None
     return result.stdout
+
+
+def as_root(args: list[str]) -> subprocess.CompletedProcess | None:
+    """One system command as root: directly when already root, else through
+    sudo, and only from a terminal, where sudo can ask for the password.
+    Never a script. None when there is no terminal to ask in."""
+    if os.geteuid() == 0:
+        return subprocess.run(args, check=False, capture_output=True, text=True)
+    if not sys.stdin.isatty():
+        return None
+    return subprocess.run(["sudo", "--", *args], check=False, capture_output=True, text=True)
+
+
+def _root_failed(what: str, result: subprocess.CompletedProcess | None) -> RuntimeError:
+    if result is None:
+        return RuntimeError(f"{what}: this needs root, and sudo can only ask in a terminal (omavt set <theme>)")
+    err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
+    return RuntimeError(f"{what}: {err}")
 
 
 def read_dropin_nosudo() -> str | None:
@@ -352,8 +365,13 @@ def read_dropin_nosudo() -> str | None:
 
 def write_dropin(content: str) -> None:
     path = dropin_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if os.access(path.parent, os.W_OK) and (not path.exists() or os.access(path, os.W_OK)):
+    # A missing /etc folder is made by install -D below, as root; making it
+    # here as you would fail before sudo is ever asked.
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except PermissionError:
+        pass
+    if path.parent.is_dir() and os.access(path.parent, os.W_OK) and (not path.exists() or os.access(path, os.W_OK)):
         atomic_write(path, content)
         return
 
@@ -369,27 +387,18 @@ def write_dropin(content: str) -> None:
         os.fsync(handle.fileno())
         staged = handle.name
 
+    # Two single commands, never a script: install a root-owned copy under
+    # a temporary name beside the drop-in, then rename it into place.
+    tmp = path.parent / f".{path.name}.omavt-new"
     try:
-        script = (
-            "set -euo pipefail\n"
-            f'dest={json.dumps(str(path))}\n'
-            f'src={json.dumps(staged)}\n'
-            'install -d -m 755 -- "$(dirname -- "$dest")"\n'
-            'tmp=$(mktemp --tmpdir="$(dirname -- "$dest")" ".$(basename -- "$dest").omavt.XXXXXXXX")\n'
-            'cp --reflink=never -- "$src" "$tmp"\n'
-            'chown root:root -- "$tmp"\n'
-            'chmod 644 -- "$tmp"\n'
-            'mv -f -- "$tmp" "$dest"\n'
-        )
-        result = subprocess.run(
-            ["sudo", "/bin/bash", "-c", script],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode != 0:
-            err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
-            raise RuntimeError(f"failed to write {path}: {err}")
+        result = as_root(["install", "-D", "-m", "644", "-o", "root", "-g", "root",
+                          "-T", "--", staged, str(tmp)])
+        if result is None or result.returncode != 0:
+            raise _root_failed(f"failed to write {path}", result)
+        result = as_root(["mv", "-f", "-T", "--", str(tmp), str(path)])
+        if result is None or result.returncode != 0:
+            as_root(["rm", "-f", "--", str(tmp)])
+            raise _root_failed(f"failed to write {path}", result)
     finally:
         try:
             os.unlink(staged)
@@ -422,15 +431,9 @@ def remove_dropin() -> bool:
     if os.access(path.parent, os.W_OK) and os.access(path, os.W_OK):
         path.unlink()
         return True
-    result = subprocess.run(
-        ["sudo", "rm", "-f", "--", str(path)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
-        raise RuntimeError(f"failed to remove {path}: {err}")
+    result = as_root(["rm", "-f", "--", str(path)])
+    if result is None or result.returncode != 0:
+        raise _root_failed(f"failed to remove {path}", result)
     return True
 
 
@@ -443,8 +446,7 @@ def apply_live_palette(palette: dict[str, Any]) -> None:
         return
 
     if palette.get("is_default"):
-        cmd = ["sudo", setvtrgb, "vga"] if os.geteuid() != 0 else [setvtrgb, "vga"]
-        subprocess.run(cmd, check=False, capture_output=True, text=True)
+        as_root(["setvtrgb", "vga"])
         return
 
     with tempfile.NamedTemporaryFile(
@@ -459,11 +461,10 @@ def apply_live_palette(palette: dict[str, Any]) -> None:
         staged = handle.name
 
     try:
-        if os.geteuid() == 0 or os.access("/sys/module/vt/parameters/default_red", os.W_OK):
-            cmd = [setvtrgb, staged]
+        if os.access("/sys/module/vt/parameters/default_red", os.W_OK):
+            subprocess.run([setvtrgb, staged], check=False, capture_output=True, text=True)
         else:
-            cmd = ["sudo", setvtrgb, staged]
-        subprocess.run(cmd, check=False, capture_output=True, text=True)
+            as_root(["setvtrgb", staged])
     finally:
         try:
             os.unlink(staged)
@@ -475,11 +476,16 @@ def _run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, check=False, capture_output=True, text=True)
 
 
-def _priv(cmd: list[str]) -> list[str]:
-    # Tests/controlled runs can skip sudo (fake tools in temp PATH).
-    if os.environ.get("OMAVT_SKIP_LIMINE") or os.geteuid() == 0:
-        return cmd
-    return ["sudo"] + cmd
+def _priv(cmd: list[str]) -> subprocess.CompletedProcess[str]:
+    """Omarchy's boot tools as root. They're named bare, so sudo finds them on
+    its own secure_path (root's to change), never through your PATH. Tests
+    run fake tools from a temp PATH, without sudo."""
+    if os.environ.get("OMAVT_SKIP_LIMINE"):
+        return _run(cmd)
+    result = as_root([Path(cmd[0]).name, *cmd[1:]])
+    if result is None:
+        raise _root_failed(f"{Path(cmd[0]).name}", None)
+    return result
 
 
 def boot_backend() -> str:
@@ -530,7 +536,7 @@ def rebuild_boot(*, quiet: bool = False) -> None:
             return
         if not quiet:
             note("Rebuilding boot images — keep this window open until it finishes...")
-        result = _run(_priv([tool]))
+        result = _priv([tool])
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-rebuild failed: {err}")
@@ -552,7 +558,7 @@ def persistent_apply(palette: dict[str, Any], slug: str, *, quiet: bool = False)
     if mode == "omarchy-boot-cmdline":
         tool = shutil.which("omarchy-boot-cmdline")
         assert tool
-        result = _run(_priv([tool, "set", "omavt-colors", params]))
+        result = _priv([tool, "set", "omavt-colors", params])
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline set failed: {err}")
@@ -569,7 +575,7 @@ def persistent_remove_default(*, quiet: bool = False) -> tuple[str, bool]:
     if mode == "omarchy-boot-cmdline":
         tool = shutil.which("omarchy-boot-cmdline")
         assert tool
-        result = _run(_priv([tool, "unset", "omavt-colors"]))
+        result = _priv([tool, "unset", "omavt-colors"])
         if result.returncode != 0:
             err = (result.stderr or result.stdout or "").strip() or f"exit {result.returncode}"
             raise RuntimeError(f"omarchy-boot-cmdline unset failed: {err}")
@@ -587,7 +593,7 @@ MOCKUP_SIZE = (1536, 864)
 SAFE_X = 120
 SAFE_Y = 56
 # Bump when render_mockup chrome changes so cached tiles re-draw.
-MOCKUP_LAYOUT_VERSION = "7"
+MOCKUP_LAYOUT_VERSION = "8"
 
 
 def _preview_fingerprint(slug: str) -> str:
@@ -668,8 +674,10 @@ def _omarchy_logo() -> list[str]:
 
 @lru_cache(maxsize=None)
 def _tty_font(bold: bool = False) -> ImageFont.ImageFont:
-    """Terminus at 32 px, the console font Omarchy 4.6 sets; mono fallback."""
-    name = "ter-u32b.otb" if bold else "ter-u32n.otb"
+    """Terminus bold at 32 px: the kernel's own console font (TER16x32) on
+    screens of 2560x1440 and up, pixel for pixel. The console has one
+    weight, so "bold" text differs only by its bright color. Mono fallback."""
+    name = "ter-u32b.otb"
     for folder in ("/usr/share/fonts/misc", "/usr/share/fonts/terminus"):
         path = Path(folder) / name
         if path.is_file():
@@ -689,7 +697,7 @@ def render_mockup(
 
     A login, then fastfetch: Omarchy's wordmark with one color per letter,
     a few info lines, and fastfetch's two rows of color blocks, drawn in
-    Terminus 32 on a 96-column grid like a real 1536-wide console. The
+    the kernel's Terminus 16x32 bold on a 96-column grid like a real 1536-wide console. The
     wordmark and blocks span the middle of the tile, so the Appearance
     picker's narrow side stripes still show several of the theme's colors.
     Illustrative, not a framebuffer capture.

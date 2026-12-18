@@ -38,8 +38,10 @@ password each time, so it only changes when you pick.
 
 When would you see a console? When the boot splash quits early and leaves you
 at a text login, when you come back from a VM that took over your graphics
-card, or when you just like working there. For bigger console text, use
-Omarchy's own console font setting; OmaVT only does the colors.
+card, or when you just like working there. The console draws with the
+kernel's own font (Terminus 16×32 bold on screens 2560×1440 and up, VGA 8×16
+below), which has only the 256 characters of the old PC set; OmaVT only does
+the colors.
 
 ### A prompt that fits the console
 
@@ -94,6 +96,10 @@ longer story of the family.
   uninstaller.
 - **No theme-set hook.** Boot settings need a password, so they never change
   behind your back.
+- **Root, one command at a time.** Omarchy's boot tools, `setvtrgb`,
+  `install`, `mv`, `rm` and `cat` run through `sudo` by name, so sudo finds
+  them on its own path, never through yours. Nothing runs as a root script,
+  and without a terminal nothing asks sudo at all.
 - **Picker pictures** in `~/.cache/omarchy/omavt/previews/`, including
   `default.png`.
 
@@ -116,7 +122,8 @@ foreground, and OmaVT follows Omarchy. CI runs it on every push.
 ### Pictures
 
 Themes don't ship console screenshots, so Pillow draws one console session
-per theme, in Terminus 32 (the console font Omarchy 4.6 sets): a login on
+per theme, in Terminus 16×32 bold (the kernel's own console font on screens
+2560×1440 and up, pixel for pixel): a login on
 tty1, then `fastfetch` with Omarchy's wordmark from `$OMARCHY_PATH/logo.txt`
 one color per letter (red, yellow, green, cyan, blue, magenta, bright yellow),
 a few info lines, and the two rows of color blocks. The login line, the
@@ -171,7 +178,7 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 
 - [catppuccin/tty](https://github.com/catppuccin/tty): the reference in the
   parity test.
-- Terminus: the console font in the pictures.
+- Terminus: the kernel's console font, and the one in the pictures.
 - [Omarchy](https://omarchy.org/): the theme colors and boot command line
   tools.
 
@@ -180,3 +187,5 @@ bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+What was checked in the last audit, and how to check it again: [AUDIT.md](AUDIT.md).
