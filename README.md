@@ -75,6 +75,12 @@ Removing it puts the stock colors back first. Run the uninstaller rather than
 only `omarchy plugin remove`: removing the plugin folder alone leaves your
 last colors in the boot settings.
 
+## Good to know
+
+- **Updating:** `omarchy plugin update` brings the newest version;
+  `omarchy update` doesn't update plugins. There's nothing to run after:
+  the shell reloads its plugins and OmaVT picks up from there.
+
 ## Siblings
 
 Same idea for other parts of the desktop, one plugin each:
