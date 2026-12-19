@@ -148,7 +148,9 @@ a few info lines, and the two rows of color blocks. The login and the prompt
 are drawn as the console draws them: `tests/console_screen.py` compares them
 with screenshots of a real console in a VM after `omavt set` for Hackerman,
 Catppuccin and Catppuccin Latte (`tests/reference/console-screen/`), pixel for
-pixel, on every push. The wordmark is composed, to show more of the palette
+pixel, on every push (OmaBoot's
+[tools/vm](https://github.com/AlxWolfenstein97/omaboot/tree/main/tools/vm)
+retakes them). The wordmark is composed, to show more of the palette
 than the real fastfetch logo does in one color. The login line, the
 `user@host` line, the architecture, the kernel and the shell are the ones of
 the machine drawing it: `console_identity` reads your login name and shell
