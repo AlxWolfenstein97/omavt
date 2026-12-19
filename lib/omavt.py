@@ -824,7 +824,7 @@ STARSHIP_SNIPPET = """# Prefer a TTY-safe starship profile on real virtual conso
 if [[ -z ${STARSHIP_CONFIG:-} ]]; then
   _omavt_tty="$(tty 2>/dev/null || true)"
   if [[ ${_omavt_tty} == /dev/tty* ]]; then
-    export STARSHIP_CONFIG="${OMAVT_STARSHIP:-__STARSHIP_PATH__}"
+    export STARSHIP_CONFIG="__STARSHIP_PATH__"
   fi
   unset _omavt_tty
 fi
