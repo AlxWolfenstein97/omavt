@@ -45,6 +45,19 @@ kernel's own font (Terminus 16×32 bold on screens 2560×1440 and up, VGA 8×16
 below), which has only the 256 characters of the old PC set; OmaVT only does
 the colors.
 
+<details>
+<summary>What a real console looks like with it</summary>
+
+A test install of Omarchy 4.6.1 on systemd-boot at 2560×1440: Hackerman after
+`omavt set` and a reboot, Latte switched live. Fastfetch's icons need a Nerd Font, so the console
+shows them as boxes; that's Omarchy's fastfetch, not OmaVT.
+
+| Hackerman | Catppuccin Latte |
+| --- | --- |
+| ![A real console in Hackerman's colors: fastfetch's Omarchy mark in green and the 16 color blocks](console-real-hackerman.png) | ![The same console in Catppuccin Latte: light background, green mark, dark text](console-real-latte.png) |
+
+</details>
+
 ### A prompt that fits the console
 
 Omarchy's prompt uses icons that turn into boxes on a console. OmaVT adds a
