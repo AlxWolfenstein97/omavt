@@ -621,6 +621,24 @@ def _tty_font(bold: bool = False) -> ImageFont.ImageFont:
     return try_font(26)
 
 
+def console_prompt(text_at, ansi, row: int, command: str = "") -> None:
+    """OmaVT's console prompt: STARSHIP_TTY's `~ >` in bold cyan, which
+    the console shows as bright cyan."""
+    text_at(0, row, "~", ansi[14]); text_at(2, row, ">", ansi[14])
+    if command:
+        text_at(4, row, command, ansi[7])
+
+
+def console_login(text_at, ansi, banner: str, host: str, user: str, command: str) -> int:
+    """agetty's banner and login in the default color, then the prompt after
+    the blank line Starship adds. Returns the prompt's row."""
+    text_at(0, 0, banner, ansi[7])
+    text_at(0, 2, f"{host} login: {user}", ansi[7])
+    text_at(0, 3, "Password:", ansi[7])
+    console_prompt(text_at, ansi, 5, command)
+    return 5
+
+
 def render_mockup(
     palette: dict[str, Any],
     dest: Path,
@@ -630,10 +648,12 @@ def render_mockup(
 
     A login, then fastfetch: Omarchy's wordmark with one color per letter,
     a few info lines, and fastfetch's two rows of color blocks, drawn in
-    the kernel's Terminus 16x32 bold on a 96-column grid like a real 1536-wide console. The
-    wordmark and blocks span the middle of the tile, so the Appearance
-    picker's narrow side stripes still show several of the theme's colors.
-    Illustrative, not a framebuffer capture.
+    the kernel's Terminus 16x32 bold on a 96-column grid. The login and
+    prompt rows match the real console pixel for pixel
+    (tests/console_screen.py); the wordmark in one color per letter is
+    composed to show the palette. The wordmark and blocks span the middle of
+    the tile, so the Appearance picker's narrow side stripes still show
+    several of the theme's colors.
     """
     w, h = size
     ansi: list[tuple[int, int, int]] = palette["ansi"]
@@ -653,12 +673,7 @@ def render_mockup(
         draw.text((left + col * cell, top + row * row_h), text, font=font, fill=color)
 
     user, host, shell = console_identity()
-    row = 0
-    text_at(0, row, tty_banner("tty1"), ansi[15], bold); row += 2
-    text_at(0, row, f"{host} login: {user}", fg); row += 1
-    text_at(0, row, "Password:", fg); row += 1
-    text_at(0, row, "~", ansi[4], bold); text_at(2, row, ">", ansi[2], bold)
-    text_at(4, row, "fastfetch", fg); row += 2
+    row = console_login(text_at, ansi, tty_banner("tty1"), host, user, "fastfetch") + 1
 
     logo = _omarchy_logo()
     logo_col = max(0, ((w - 2 * left) // cell - max(len(line) for line in logo)) // 2)
@@ -678,12 +693,14 @@ def render_mockup(
         ("Shell", shell),
     ]
     info_col = logo_col
-    text_at(info_col, row, user, ansi[4], bold)
+    # Bold keys, as fastfetch prints them; the console shows bold as bright.
+    key_color = ansi[12]
+    text_at(info_col, row, user, key_color, bold)
     text_at(info_col + len(user), row, "@", fg)
-    text_at(info_col + len(user) + 1, row, host, ansi[4], bold)
+    text_at(info_col + len(user) + 1, row, host, key_color, bold)
     row += 1
     for key, value in info:
-        text_at(info_col, row, key, ansi[4], bold)
+        text_at(info_col, row, key, key_color, bold)
         text_at(info_col + len(key), row, ": " + value, fg)
         row += 1
     row += 1
@@ -697,10 +714,7 @@ def render_mockup(
         row += 1
     row += 1
 
-    text_at(0, row, "~", ansi[4], bold); text_at(2, row, ">", ansi[2], bold)
-    cursor_x = left + 4 * cell
-    cursor_y = top + row * row_h
-    draw.rectangle((cursor_x, cursor_y + 4, cursor_x + cell - 1, cursor_y + row_h - 4), fill=fg)
+    console_prompt(text_at, ansi, row)
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     img.save(dest, format="PNG", compress_level=3)

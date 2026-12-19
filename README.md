@@ -87,7 +87,8 @@ longer story of the family.
   touched. **Default** unsets the `omavt-colors` group only (and an old
   OmaVT drop-in, if one is left over).
 - **The live console colors**, with `setvtrgb`, so the change shows without a
-  reboot.
+  reboot. Text already on a console keeps its old colors until that console
+  is drawn again: switch to another one and back.
 - **A console-only Starship prompt**: a plain-ASCII profile at
   `~/.config/omarchy/omavt/starship-tty.toml`, and a marked block in
   `~/.bashrc` that uses it only on a real `/dev/tty*`. If an old OmaTTY block
@@ -127,10 +128,15 @@ foreground, and OmaVT follows Omarchy. CI runs it on every push.
 
 Themes don't ship console screenshots, so Pillow draws one console session
 per theme, in Terminus 16×32 bold (the kernel's own console font on screens
-2560×1440 and up, pixel for pixel): a login on
-tty1, then `fastfetch` with Omarchy's wordmark from `$OMARCHY_PATH/logo.txt`
+2560×1440 and up) on a 96-column grid: a login on tty1 and OmaVT's own
+prompt, then `fastfetch` with Omarchy's wordmark from `$OMARCHY_PATH/logo.txt`
 one color per letter (red, yellow, green, cyan, blue, magenta, bright yellow),
-a few info lines, and the two rows of color blocks. The login line, the
+a few info lines, and the two rows of color blocks. The login and the prompt
+are drawn as the console draws them: `tests/console_screen.py` compares them
+with screenshots of a real console in a VM after `omavt set` for Hackerman,
+Catppuccin and Catppuccin Latte (`tests/reference/console-screen/`), pixel for
+pixel, on every push. The wordmark is composed, to show more of the palette
+than the real fastfetch logo does in one color. The login line, the
 `user@host` line, the architecture, the kernel and the shell are the ones of
 the machine drawing it: `console_identity` reads your login name and shell
 from the password database and the host name from the system, all locally.

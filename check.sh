@@ -25,6 +25,17 @@ else
   printf 'skip palette parity (no Omarchy at %s)\n' "$real_omarchy"
 fi
 
+if fc-list 2>/dev/null | grep -q ter-u32b.otb; then
+  if out=$(python3 "$here/tests/console_screen.py" "$real_omarchy" "$here/lib" 2>&1); then
+    pass "the login and prompt rows match the real console pixel for pixel ($(grep -c '^ok' <<<"$out") themes)"
+  else
+    printf '%s\n' "$out"
+    bad "console screen"
+  fi
+else
+  printf 'skip console screen (no Terminus: terminus-font)\n'
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/themes/fixture" "$tmp/state" "$tmp/cache" \
