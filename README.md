@@ -2,7 +2,7 @@
 
 **Drop to a text console (`Ctrl + Alt + F3`) and you get the old gray-on-black
 colors from 1987, whatever your Omarchy theme. OmaVT gives the console your
-theme's 16 terminal colors, so boot, console and desktop all match.**
+theme's 16 terminal colors, so the console matches your desktop.**
 
 Catppuccin-inspired: the colors follow [Catppuccin's TTY port](https://github.com/catppuccin/tty), and it works with every Omarchy theme.
 
