@@ -1168,7 +1168,7 @@ def cmd_uninstall_starship(_: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="omavt", description=__doc__)
+    parser = argparse.ArgumentParser(prog="omavt", description="OmaVT: the text console in your Omarchy theme's colors.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("list", help="List default + Omarchy theme slugs").set_defaults(func=cmd_list)
