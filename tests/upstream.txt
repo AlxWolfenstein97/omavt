@@ -1,0 +1,6 @@
+# The Catppuccin files this plugin's checks compare against: repository,
+# path there, our copy (or, with no copy kept, the file's git blob id), and
+# how many note lines sit on top of our copy.
+# .github/workflows/upstream.yml compares them every week.
+tty themes/latte.txt tests/catppuccin-latte.txt 1
+tty themes/mocha.txt tests/catppuccin-mocha.txt 1

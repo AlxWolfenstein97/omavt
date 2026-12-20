@@ -216,6 +216,8 @@ omavt current                      # the theme last applied
 bash ~/.config/omarchy/plugins/io.github.alxwolfenstein97.omavt/check.sh
 ```
 
+A weekly job also compares the Catppuccin files those checks use with Catppuccin's current TTY port (`tests/upstream.txt`), so a change on their side shows up on its own.
+
 ### Credits
 
 - [catppuccin/tty](https://github.com/catppuccin/tty): the reference in the
