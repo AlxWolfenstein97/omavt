@@ -36,7 +36,9 @@ It works with both boot setups Omarchy uses, Limine and systemd-boot.
    after a reboot too.
 
 The console doesn't follow theme switches on its own: changing it needs your
-password each time, so it only changes when you pick.
+password each time, so it only changes when you pick. That's on purpose:
+Omarchy's own system tools ask for your password too, and getting around that
+just for colors would be the wrong trade.
 
 When would you see a console? When the boot splash quits early and leaves you
 at a text login, when you come back from a VM that took over your graphics
