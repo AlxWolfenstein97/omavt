@@ -62,7 +62,7 @@ cp "$tmp/limine-entry-tool.d/omarchy-defaults.conf" "$tmp/omarchy-defaults.orig"
 
 cat >"$tmp/themes/fixture/colors.toml" <<'EOF'
 mode = "dark"
-accent = "#FF3D9A"
+accent = "#FF3D9A"  # a note after the value
 background = "#0B0618"
 foreground = "#F2E8FF"
 dark_background = "#070412"
